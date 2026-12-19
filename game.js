@@ -434,7 +434,10 @@ TEP.Game = (() => {
   function checkDoorBlock() {
     for (const d of level.doors) {
       if (d.open) continue;
-      if (TEP.rectsOverlap(player, d)) {
+      const barrier = d.fullHeight
+        ? { x: d.x, y: 0, w: d.w, h: level.worldH }
+        : d;
+      if (TEP.rectsOverlap(player, barrier)) {
         if (player.x + player.w / 2 < d.x + d.w / 2) player.x = d.x - player.w;
         else player.x = d.x + d.w;
         player.vx = 0;
