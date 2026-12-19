@@ -583,115 +583,78 @@ TEP.Game = (() => {
   function drawHUD() {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    const panel = (x,y,w,h,accent) => {
+      ctx.fillStyle='rgba(4,9,20,.82)';
+      ctx.beginPath();ctx.roundRect(x,y,w,h,6);ctx.fill();
+      ctx.strokeStyle=accent||'rgba(126,255,245,.35)';ctx.lineWidth=1;
+      ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(x+7,y+1,w-14,1);
+    };
 
-    // Coin display
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(8, 8, 150, 28);
-    ctx.fillStyle = '#ffd700';
-    ctx.font = 'bold 10px "Press Start 2P",monospace';
-    ctx.fillText(`🪙 ${coinsCollected}`, 14, 27);
+    // Compact instrument-panel HUD.
+    panel(10,10,156,32,'rgba(255,215,0,.55)');
+    ctx.fillStyle='#ffd76a';ctx.beginPath();ctx.arc(27,26,7,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff0b3';ctx.fillRect(24,21,3,3);
+    ctx.fillStyle='#fff2c4';ctx.font='bold 12px "Rajdhani",sans-serif';
+    ctx.fillText(String(coinsCollected).padStart(2,'0'),42,31);
 
-    // Echo pips
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(8, 40, 170, 28);
-    ctx.fillStyle = '#7efff5';
-    ctx.font = '9px "Press Start 2P",monospace';
-    ctx.fillText(`ECHOES`, 14, 57);
-    for (let i = 0; i < C.MAX_ECHOES; i++) {
-      const filled = i < echoes.length;
-      const px2 = 100 + i * 22;
-      ctx.fillStyle = filled ? (C.ECHO_COLORS[i] || '#7efff5') : 'rgba(255,255,255,0.15)';
-      ctx.fillRect(px2, 44, 16, 16);
-      if (filled) {
-        ctx.fillStyle = 'rgba(255,255,255,0.3)';
-        ctx.fillRect(px2+2, 44, 4, 3);
-      }
-    }
-    // REC indicator if recording
-    if (recording) {
-      const flash = Math.floor(Date.now() / 400) % 2 === 0;
-      if (flash) {
-        ctx.fillStyle = recCorrupt ? '#ff00ff' : '#ff2222';
-        ctx.beginPath(); ctx.arc(W/2 - 110, 20, 6, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '8px "Press Start 2P",monospace';
-        ctx.fillText(recCorrupt ? 'CORRUPT' : 'REC', W/2 - 98, 24);
-      }
+    panel(10,48,174,30,'rgba(126,255,245,.42)');
+    ctx.fillStyle='#8cefe8';ctx.font='bold 9px "Rajdhani",sans-serif';
+    ctx.fillText('ECHO LINKS',18,67);
+    for(let i=0;i<C.MAX_ECHOES;i++){
+      const filled=i<echoes.length, px2=103+i*23;
+      ctx.fillStyle=filled?(C.ECHO_COLORS[i]||'#7efff5'):'rgba(255,255,255,.10)';
+      ctx.beginPath();ctx.arc(px2+7,63,7,0,Math.PI*2);ctx.fill();
+      if(filled){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=1;ctx.stroke();}
     }
 
-    // Timer
-    const timeSec = Math.floor(levelTimer / 60);
-    const mm = String(Math.floor(timeSec / 60)).padStart(2,'0');
-    const ss = String(timeSec % 60).padStart(2,'0');
-    ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    ctx.fillRect(W - 130, 8, 122, 28);
-    ctx.fillStyle = '#cfe8ff';
-    ctx.font = '10px "Press Start 2P",monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${mm}:${ss}`, W - 10, 27);
-    ctx.textAlign = 'left';
-
-    // Level name bar
-    ctx.fillStyle = 'rgba(0,0,0,0.65)';
-    const nameW = 260;
-    ctx.fillRect(W/2 - nameW/2, 8, nameW, 28);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '8px "Press Start 2P",monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(`LVL ${levelNum}: ${(level.name||'').toUpperCase().slice(0,22)}`, W/2, 27);
-    ctx.textAlign = 'left';
-
-    // Hint text (clean fade)
-    if (hintTimer > 0 && level.hint) {
-      const alpha = Math.min(1, hintTimer / 80);
-      ctx.globalAlpha = alpha;
-      const hw = Math.min(W - 40, 520);
-      ctx.fillStyle = 'rgba(0,0,10,0.75)';
-      ctx.fillRect(W/2 - hw/2, H - 56, hw, 34);
-      ctx.strokeStyle = 'rgba(0,212,255,0.4)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(W/2 - hw/2, H - 56, hw, 34);
-      ctx.fillStyle = '#ffd166';
-      ctx.font = '8px "Press Start 2P",monospace';
-      ctx.textAlign = 'center';
-      // Word-wrap hint
-      const words = level.hint.split(' ');
-      let line = '', lines = [];
-      words.forEach(w => {
-        const test = line + (line ? ' ' : '') + w;
-        if (ctx.measureText(test).width > hw - 20) { if (line) lines.push(line); line = w; }
-        else line = test;
-      });
-      if (line) lines.push(line);
-      const lineH = 14;
-      const startY = H - 56 + (34 - lines.length * lineH) / 2 + 10;
-      lines.forEach((l, i) => ctx.fillText(l, W/2, startY + i * lineH));
-      ctx.textAlign = 'left';
-      ctx.globalAlpha = 1;
+    if(recording){
+      const flash=Math.floor(Date.now()/350)%2===0;
+      panel(W/2-62,48,124,28,recCorrupt?'rgba(255,55,210,.75)':'rgba(255,60,70,.75)');
+      ctx.fillStyle=recCorrupt?'#ff7be6':'#ff5d68';
+      ctx.beginPath();ctx.arc(W/2-43,62,4,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle=flash?'#fff':'#ffb9c0';
+      ctx.font='bold 11px "Rajdhani",sans-serif';ctx.textAlign='left';
+      ctx.fillText(recCorrupt?'SIGNAL CORRUPT':'RECORDING',W/2-33,66);
     }
 
-    // Pup hint
-    if (pupHintTimer > 0) {
-      ctx.globalAlpha = Math.min(1, pupHintTimer / 30);
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(W/2 - 110, H - 96, 220, 28);
-      ctx.fillStyle = '#a78bfa';
-      ctx.font = '8px "Press Start 2P",monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(pupHintText, W/2, H - 77);
-      ctx.textAlign = 'left';
-      ctx.globalAlpha = 1;
+    const timeSec=Math.floor(levelTimer/60);
+    const mm=String(Math.floor(timeSec/60)).padStart(2,'0');
+    const ss=String(timeSec%60).padStart(2,'0');
+    panel(W-116,10,106,32,'rgba(207,232,255,.35)');
+    ctx.fillStyle='#dcecff';ctx.font='bold 13px "Rajdhani",sans-serif';ctx.textAlign='right';
+    ctx.fillText(mm+':'+ss,W-20,31);
+
+    const nameW=Math.min(330,W*.34);
+    panel(W/2-nameW/2,10,nameW,32,'rgba(126,255,245,.32)');
+    ctx.fillStyle='#f4fbff';ctx.font='bold 11px "Rajdhani",sans-serif';ctx.textAlign='center';
+    ctx.fillText(('SECTOR '+String(levelNum).padStart(2,'0')+'  /  '+(level.name||'').toUpperCase()).slice(0,36),W/2,31);
+    ctx.textAlign='left';
+
+    if(hintTimer>0&&level.hint){
+      const alpha=Math.min(1,hintTimer/80),hw=Math.min(W-40,540),hy=H-54;
+      ctx.globalAlpha=alpha;panel(W/2-hw/2,hy,hw,34,'rgba(255,209,102,.42)');
+      ctx.fillStyle='#ffe2a3';ctx.font='bold 10px "Rajdhani",sans-serif';ctx.textAlign='center';
+      const words=level.hint.split(' ');let line='',lines=[];
+      words.forEach(word=>{const next=line+(line?' ':'')+word;if(ctx.measureText(next).width>hw-24){if(line)lines.push(line);line=word;}else line=next;});
+      if(line)lines.push(line);
+      const shown=lines.slice(0,2),lineH=12,startY=hy+(34-shown.length*lineH)/2+9;
+      shown.forEach((value,i)=>ctx.fillText(value,W/2,startY+i*lineH));
+      ctx.textAlign='left';ctx.globalAlpha=1;
     }
 
-    // Endless score
-    if (endlessActive) {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(8, 72, 180, 28);
-      ctx.fillStyle = '#ff7ef4';
-      ctx.font = '10px "Press Start 2P",monospace';
-      ctx.fillText(`SCORE ${endlessScore}`, 14, 90);
+    if(pupHintTimer>0){
+      ctx.globalAlpha=Math.min(1,pupHintTimer/30);
+      panel(W/2-112,H-94,224,28,'rgba(167,139,250,.5)');
+      ctx.fillStyle='#d8c9ff';ctx.font='bold 10px "Rajdhani",sans-serif';ctx.textAlign='center';
+      ctx.fillText(pupHintText,W/2,H-76);ctx.textAlign='left';ctx.globalAlpha=1;
     }
 
+    if(endlessActive){
+      panel(10,86,174,30,'rgba(255,126,244,.45)');
+      ctx.fillStyle='#ff9cf3';ctx.font='bold 12px "Rajdhani",sans-serif';
+      ctx.fillText('SCORE  '+endlessScore,18,106);
+    }
     ctx.restore();
   }
 
