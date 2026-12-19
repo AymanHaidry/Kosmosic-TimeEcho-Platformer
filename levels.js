@@ -683,3 +683,56 @@ TEP.getDailySeed = function() {
   const d = new Date();
   return (d.getFullYear() * 10000 + (d.getMonth()+1) * 100 + d.getDate()) ^ 0xDEADBEEF;
 };
+
+
+// ── Studio playability validation ──────────────────────────────────────
+// Keep authored layouts intact, but repair malformed platform entries and
+// add conservative stepping stones where a gap exceeds the player's jump arc.
+(function validateCampaign() {
+  const PlatformClass = TEP.Platform;
+  const LavaClass = TEP.Lava;
+  for (const level of (TEP.LEVELS || [])) {
+    level.platforms = Array.isArray(level.platforms) ? level.platforms : [];
+    level.lava = Array.isArray(level.lava) ? level.lava : [];
+    // Level 6 and any future hand-authored level must not mix hazards into
+    // the collision-platform collection.
+    const clean = [];
+    for (const item of level.platforms) {
+      if (item instanceof LavaClass || (item && item.constructor?.name === 'Lava')) {
+        level.lava.push(item);
+      } else if (item instanceof PlatformClass) {
+        clean.push(item);
+      }
+    }
+    level.platforms = clean.filter(p => [p.x,p.y,p.w,p.h].every(Number.isFinite) && p.w >= 24 && p.h >= 8);
+    for (const key of ['switches','doors','enemies','spikes','pressurePlates','lasers','coins','shards']) {
+      if (!Array.isArray(level[key])) level[key] = [];
+    }
+    // Ensure the spawn and goal always have a stable landing surface.
+    const [sx,sy] = level.start || [60, level.worldH-90];
+    if (!level.platforms.some(p => sx+20 >= p.x-8 && sx <= p.x+p.w+8 && Math.abs((p.y-42)-sy) < 65)) {
+      level.platforms.push(new Platform(Math.max(0,sx-34), sy+42, 132, 20));
+    }
+    const [gx,gy] = level.goalPos || [level.worldW-120, level.worldH-100];
+    if (!level.platforms.some(p => gx+20 >= p.x-12 && gx <= p.x+p.w+12 && Math.abs((p.y-42)-gy) < 75)) {
+      level.platforms.push(new Platform(Math.max(0,gx-50), gy+42, 150, 20));
+    }
+    // Fill only extreme gaps; normal puzzle gaps and moving-platform routes remain.
+    const route = level.platforms.filter(p => !p.moving).sort((a,b)=>a.x-b.x);
+    for (let i=0;i<route.length-1;i++) {
+      const a=route[i], b=route[i+1];
+      let gap=b.x-(a.x+a.w);
+      if (gap <= 178) continue;
+      const rise=a.y-b.y;
+      if (Math.abs(rise)>132) continue; // leave deliberate vertical puzzle routes alone
+      const count=Math.ceil(gap/150)-1;
+      for(let n=1;n<=count;n++) {
+        const x=a.x+a.w+(gap*n/(count+1))-42;
+        const y=a.y+(b.y-a.y)*(n/(count+1))+18;
+        level.platforms.push(new Platform(Math.max(a.x+a.w-2,x), y, 84, 14, {oneWay:true}));
+      }
+    }
+    level.platforms.sort((a,b)=>a.x-b.x);
+    level.lava = level.lava.filter(v => v && [v.x,v.y,v.w,v.h].every(Number.isFinite));
+  }
+})();
