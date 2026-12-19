@@ -643,9 +643,10 @@ class Switch {
 
 // ── Door ──────────────────────────────────────────────
 class Door {
-  constructor(x, y, w, h, id, timed = 0) {
+  constructor(x, y, w, h, id, timed = 0, requiresPlate = false) {
     this.x = x; this.y = y; this.w = w; this.h = h;
     this.id = id; this.open = false; this.timed = timed;
+    this.requiresPlate = !!requiresPlate;
     this.timedCounter = 0; this._openAnim = 0;
   }
   update(open) {
