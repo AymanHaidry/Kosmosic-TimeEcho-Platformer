@@ -17,7 +17,7 @@ TEP.Renderer = (() => {
   function px(x) { return Math.floor(x); }
   function py(y) { return Math.floor(y); }
 
-  // ── Background (NO night, NO darkness) ───────────────
+  // ── Background: atmospheric, but readable ───────────
   function hillY(x, baseY, amp, freq) {
     return baseY + Math.sin(x * freq) * amp + Math.sin(x * freq * 2.3) * amp * 0.35;
   }
@@ -35,21 +35,30 @@ TEP.Renderer = (() => {
   }
 
   function drawBackground(camX, theme) {
+    const lift = (hex, amount) => {
+      const n = parseInt((hex || '#17243a').slice(1), 16);
+      const r = Math.max(0, Math.min(255, (n >> 16) + amount));
+      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+      const b = Math.max(0, Math.min(255, (n & 255) + amount));
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    };
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, theme.skyTop || '#071426');
-    sky.addColorStop(.58, theme.skyBot || '#17243a');
-    sky.addColorStop(1, '#101522');
+    sky.addColorStop(0, lift(theme.skyTop || '#071426', 18));
+    sky.addColorStop(.62, lift(theme.skyBot || '#17243a', 28));
+    sky.addColorStop(1, lift(theme.near || '#263957', 36));
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
     const glow = ctx.createRadialGradient(W*.72, H*.18, 8, W*.72, H*.18, H*.8);
-    glow.addColorStop(0, 'rgba(160,205,255,.19)');
+    glow.addColorStop(0, 'rgba(190,225,255,.20)');
     glow.addColorStop(1, 'rgba(20,30,60,0)');
     ctx.fillStyle = glow; ctx.fillRect(0,0,W,H);
 
+    // Distant scenery stays colourful and low-contrast; the playable layer
+    // remains the brightest, clearest thing on screen.
     const palettes = [
-      [theme.far || '#263957', .035, H*.55, H*.13, .0022],
-      [theme.mid || '#1a2e3c', .085, H*.68, H*.11, .0038],
-      [theme.near || '#101f2c', .19, H*.79, H*.09, .006],
+      [lift(theme.far || '#263957', 42), .035, H*.55, H*.13, .0022],
+      [lift(theme.mid || '#1a2e3c', 38), .085, H*.68, H*.11, .0038],
+      [lift(theme.near || '#101f2c', 34), .19, H*.79, H*.09, .006],
     ];
     for (const [color, speed, base, amp, freq] of palettes) {
       const offset = camX * speed;
@@ -61,14 +70,15 @@ TEP.Renderer = (() => {
       }
       ctx.lineTo(W,H); ctx.closePath();
       const shade=ctx.createLinearGradient(0,base-amp,0,H);
-      shade.addColorStop(0,color); shade.addColorStop(1,'rgba(4,8,18,.98)');
+      shade.addColorStop(0,color);
+      shade.addColorStop(1,'rgba(4,8,18,.12)');
       ctx.fillStyle=shade; ctx.fill();
     }
 
     ctx.globalAlpha=1;
     const fog=ctx.createLinearGradient(0,H*.52,0,H);
     fog.addColorStop(0,'rgba(120,170,220,0)');
-    fog.addColorStop(1,'rgba(5,10,22,.34)');
+    fog.addColorStop(1,'rgba(5,10,22,.12)');
     ctx.fillStyle=fog; ctx.fillRect(0,H*.45,W,H*.55);
   }
 
@@ -80,20 +90,20 @@ TEP.Renderer = (() => {
 
     // Hand-built, tile-like platform art: a carved slab with a readable top,
     // broken stone/metal face, and biome-coloured inlays. Gameplay geometry is untouched.
-    const baseTop = p.icy ? '#c9f4ff' : (p.crumbleTimer > 0 ? '#d18a55' : (theme.platformTop || '#8e9eae'));
-    const baseSide = p.icy ? '#548fa8' : (theme.platformSide || '#26384c');
-    const light = theme.platformLight || '#c49a20';
-    const hash = (n) => {
-      let v = (Math.imul((n | 0) ^ 0x45d9f3b, 0x45d9f3b) ^ 0x27d4eb2d) >>> 0;
-      v = Math.imul(v ^ (v >>> 16), 0x45d9f3b) >>> 0;
-      return (v ^ (v >>> 16)) >>> 0;
-    };
     const palette = (hex, amount) => {
       const n = parseInt(hex.slice(1), 16);
       const r = Math.max(0, Math.min(255, (n >> 16) + amount));
       const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
       const b = Math.max(0, Math.min(255, (n & 255) + amount));
       return 'rgb(' + r + ',' + g + ',' + b + ')';
+    };
+    const baseTop = p.icy ? '#e3faff' : (p.crumbleTimer > 0 ? '#e5a36d' : palette(theme.platformTop || '#8e9eae', 34));
+    const baseSide = p.icy ? '#70b7d0' : palette(theme.platformSide || '#26384c', 20);
+    const light = theme.platformLight || '#c49a20';
+    const hash = (n) => {
+      let v = (Math.imul((n | 0) ^ 0x45d9f3b, 0x45d9f3b) ^ 0x27d4eb2d) >>> 0;
+      v = Math.imul(v ^ (v >>> 16), 0x45d9f3b) >>> 0;
+      return (v ^ (v >>> 16)) >>> 0;
     };
     const seed = hash(Math.floor(p.x * 3) ^ Math.floor(p.y * 7) ^ Math.floor(w));
     const topH = Math.max(3, Math.min(6, Math.round(h * .22)));
