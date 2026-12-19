@@ -1200,3 +1200,91 @@ button { cursor: pointer; font-family: var(--font-pixel); }
   #top-bar { padding: 0 10px; }
   #top-bar .logo { font-size: 8px; }
 }
+
+
+/* ── Time Echo: refined in-game controls and overlays ── */
+.mc-btn {
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(24,42,62,.92), rgba(7,15,29,.94));
+  border: 1px solid rgba(126,205,235,.28);
+  border-top-color: rgba(205,241,255,.48);
+  box-shadow: 0 5px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.09);
+  text-shadow: 0 1px 2px #000;
+  letter-spacing: .7px;
+}
+.mc-btn::before { opacity: .38; }
+.mc-btn::after { display: none; }
+.mc-btn:hover {
+  background: linear-gradient(180deg, rgba(31,66,88,.98), rgba(8,23,39,.98));
+  border-color: rgba(126,255,245,.68);
+  box-shadow: 0 7px 20px rgba(0,0,0,.45), 0 0 18px rgba(50,210,235,.12);
+  transform: translateY(-2px);
+}
+.mc-btn:active { transform: translateY(0) scale(.985); }
+.mc-btn.primary {
+  background: linear-gradient(180deg, rgba(0,126,158,.42), rgba(3,31,48,.96));
+  border-color: rgba(0,212,255,.6);
+  color: #a8f4ff;
+}
+.top-btn, .nav-btn {
+  border-radius: 6px;
+  background: rgba(10,21,36,.88);
+  border-color: rgba(155,204,230,.22);
+  color: #a9bfd0;
+}
+.top-btn:hover, .nav-btn:hover {
+  background: rgba(17,48,67,.96);
+}
+.touch-btn {
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(30,55,76,.88), rgba(5,14,27,.94));
+  border: 1px solid rgba(175,225,245,.34);
+  border-top-color: rgba(230,250,255,.62);
+  box-shadow: 0 7px 18px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.13);
+  color: #d7f7ff;
+  text-shadow: 0 1px 5px rgba(0,0,0,.9);
+}
+.touch-btn:active {
+  background: linear-gradient(160deg, rgba(24,108,128,.95), rgba(5,25,39,.98));
+  border-color: rgba(126,255,245,.8);
+  box-shadow: 0 0 22px rgba(66,220,230,.24), inset 0 2px 5px rgba(0,0,0,.35);
+}
+.touch-btn.rec-btn {
+  background: linear-gradient(160deg, rgba(105,25,45,.92), rgba(32,8,20,.98));
+  color: #ff9aa7;
+  border-color: rgba(255,100,125,.5);
+}
+#tc-pause {
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(30,55,76,.9), rgba(5,14,27,.96));
+  border-color: rgba(175,225,245,.42);
+  color: #d7f7ff;
+}
+.mob-overlay-box {
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(20,34,54,.97), rgba(5,10,22,.98));
+  border: 1px solid rgba(151,211,237,.32);
+  box-shadow: 0 22px 65px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.mob-overlay-btn {
+  border-radius: 7px;
+  background: linear-gradient(180deg, rgba(35,57,78,.85), rgba(9,18,32,.98));
+  border-color: rgba(180,220,240,.25);
+  border-top-color: rgba(230,248,255,.38);
+  color: #dcecf7;
+  letter-spacing: .5px;
+}
+.mob-overlay-btn.primary {
+  background: linear-gradient(180deg, rgba(0,112,132,.5), rgba(5,30,39,.98));
+  border-color: rgba(90,225,220,.55);
+  color: #9ff9ef;
+}
+.mob-overlay-btn.danger {
+  background: linear-gradient(180deg, rgba(115,34,48,.4), rgba(35,10,19,.98));
+  border-color: rgba(255,100,120,.4);
+  color: #ffabb7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-btn, .touch-btn, .mob-overlay-btn { transition: none !important; }
+}
