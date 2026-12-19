@@ -11,7 +11,7 @@ TEP.Renderer = (() => {
   function init(c) {
     canvas = c; ctx = c.getContext('2d');
     W = c.width; H = c.height;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
   }
 
   function px(x) { return Math.floor(x); }
