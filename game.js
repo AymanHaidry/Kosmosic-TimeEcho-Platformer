@@ -296,7 +296,10 @@ TEP.Game = (() => {
     level.doors.forEach(d => {
       const sw = level.switches.find(s => s.id === d.id);
       const pp = level.pressurePlates.find(p => p.id === d.id);
-      d.update((sw?.active || pp?.active) || false);
+      const switchReady = !!sw?.active;
+      const plateReady = !!pp?.active;
+      // Linked gates need both controls; ordinary gates need their matching lever or plate.
+      d.update(d.requiresPlate ? (switchReady && plateReady) : (switchReady || plateReady));
     });
   }
 
@@ -431,7 +434,10 @@ TEP.Game = (() => {
   function checkDoorBlock() {
     for (const d of level.doors) {
       if (d.open) continue;
-      if (TEP.rectsOverlap(player, d)) {
+      const barrier = d.fullHeight
+        ? { x: d.x, y: 0, w: d.w, h: level.worldH }
+        : d;
+      if (TEP.rectsOverlap(player, barrier)) {
         if (player.x + player.w / 2 < d.x + d.w / 2) player.x = d.x - player.w;
         else player.x = d.x + d.w;
         player.vx = 0;
@@ -472,7 +478,11 @@ TEP.Game = (() => {
     const score = Math.floor(
       (Math.max(0, 10000 - timeSec * 50 - echoes.length * 80) + coinsCollected * 25 + shardsCollected * 80) * scoreBoost
     );
-    completionData = { score, timeSec, echoes: echoes.length, coins: coinsCollected };
+    completionData = {
+      score, timeSec, echoes: echoes.length, coins: coinsCollected,
+      shards: shardsCollected, levelName: level.name || `Sector ${levelNum}`,
+      totalLevels: TEP.LEVELS.length,
+    };
     state = 'complete';
     R.triggerFlash('#2ecc71');
     R.spawnParticles(player.x + 11, player.y + 19, '#2ecc71', 24, 5);
@@ -667,7 +677,7 @@ TEP.Game = (() => {
     // Darken screen
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = 'rgba(0,0,30,0.88)';
+    ctx.fillStyle = 'rgba(0,0,30,0.46)';
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
 
@@ -754,50 +764,104 @@ TEP.Game = (() => {
 
   // ── Complete screen ────────────────────────────────
   function drawCompleteScreen() {
-    const d = completionData;
-    // Emotional particle burst
-    R.spawnParticles(player.x + 11, player.y + 19, '#ffd700', 3, 2);
+    const d = completionData || {};
+    const finalCampaign = !endlessActive && levelNum === TEP.LEVELS.length;
+    const accent = finalCampaign ? '#ffd166' : '#63e4d5';
+    const cardX = 116, cardY = 48, cardW = 728, cardH = 424;
 
-    ctx.fillStyle = 'rgba(0,20,10,0.92)';
-    ctx.fillRect(W/2 - 240, H/2 - 130, 480, 260);
-    ctx.strokeStyle = '#2ecc71';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(W/2 - 240, H/2 - 130, 480, 260);
-    // Glow
-    ctx.shadowColor = '#2ecc71';
-    ctx.shadowBlur = 20;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#2ecc71';
-    ctx.font = 'bold 18px "Press Start 2P",monospace';
-    ctx.fillText('LEVEL CLEAR!', W/2, H/2 - 88);
+    ctx.save();
+    ctx.fillStyle = 'rgba(2,8,18,.66)';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 28;
+    ctx.fillStyle = 'rgba(7,17,31,.97)';
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 16);
+    ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#ffd700';
-    ctx.font = 'bold 15px "Press Start 2P",monospace';
-    ctx.fillText(`SCORE: ${d.score}`, W/2, H/2 - 55);
-    ctx.fillStyle = '#cfe8ff';
-    ctx.font = '9px "Press Start 2P",monospace';
-    ctx.fillText(`TIME: ${d.timeSec}s`, W/2 - 100, H/2 - 20);
-    ctx.fillText(`ECHOES: ${d.echoes}`, W/2, H/2 - 20);
-    ctx.fillText(`COINS: ${d.coins}`, W/2 + 100, H/2 - 20);
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = .72;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
 
-    // Emotional message
-    const emotionalMsgs = [
-      "Your echo carried you here. Don't forget it.",
-      "Time bent for you. Just this once.",
-      "The past version of you is proud.",
-      "Another paradox solved. Another timeline saved.",
-      "You and your echoes — unstoppable.",
-    ];
-    const emsg = emotionalMsgs[levelNum % emotionalMsgs.length];
-    ctx.fillStyle = 'rgba(200,230,255,0.6)';
-    ctx.font = '7px "Press Start 2P",monospace';
-    ctx.fillText(emsg, W/2, H/2 + 20);
-
-    ctx.fillStyle = '#7efff5';
-    ctx.font = '9px "Press Start 2P",monospace';
-    ctx.fillText('[ENTER] NEXT LEVEL', W/2, H/2 + 60);
-    ctx.fillText('[R] REPLAY   [ESC] MENU', W/2, H/2 + 82);
+    ctx.fillStyle = 'rgba(255,255,255,.055)';
+    ctx.fillRect(cardX + 22, cardY + 20, cardW - 44, 1);
     ctx.textAlign = 'left';
+    ctx.fillStyle = accent;
+    ctx.font = '700 11px Rajdhani, sans-serif';
+    ctx.fillText(finalCampaign ? 'TIME ECHO  /  CAMPAIGN FINALE' : 'TIME ECHO  /  SECTOR REPORT', cardX + 42, cardY + 42);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f4f8ff';
+    ctx.font = '700 31px Rajdhani, sans-serif';
+    ctx.fillText(finalCampaign ? 'THE TIMELINE HOLDS' : 'SECTOR COMPLETE', W / 2, cardY + 91);
+    ctx.fillStyle = '#9fb5c9';
+    ctx.font = '600 15px Rajdhani, sans-serif';
+    ctx.fillText(d.levelName || level.name || ('Sector ' + levelNum), W / 2, cardY + 116);
+
+    const grade = d.score >= 9000 ? 'S' : d.score >= 7600 ? 'A' : d.score >= 6200 ? 'B' : 'C';
+    const medalX = cardX + cardW - 100, medalY = cardY + 185;
+    ctx.fillStyle = 'rgba(255,209,102,.10)';
+    ctx.beginPath(); ctx.arc(medalX, medalY, 48, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(medalX, medalY, 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = accent;
+    ctx.font = '700 42px Rajdhani, sans-serif';
+    ctx.fillText(grade, medalX, medalY + 14);
+    ctx.fillStyle = '#8fa7bd';
+    ctx.font = '700 9px Rajdhani, sans-serif';
+    ctx.fillText('RANK', medalX, medalY + 65);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8fa7bd';
+    ctx.font = '700 11px Rajdhani, sans-serif';
+    ctx.fillText('FINAL SCORE', cardX + 48, cardY + 163);
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 38px Rajdhani, sans-serif';
+    ctx.fillText(String(d.score || 0), cardX + 46, cardY + 207);
+    ctx.fillStyle = '#a9bfd2';
+    ctx.font = '600 13px Rajdhani, sans-serif';
+    ctx.fillText(finalCampaign ? 'All 20 sectors resolved.' : 'Your next fracture is waiting.', cardX + 48, cardY + 231);
+
+    const stats = [
+      ['TIME', (d.timeSec || 0) + 's'],
+      ['ECHOES USED', String(d.echoes || 0)],
+      ['COINS / SHARDS', (d.coins || 0) + ' / ' + (d.shards || 0)],
+    ];
+    const statY = cardY + 266, statW = 194, statH = 62;
+    stats.forEach((item, i) => {
+      const sx = cardX + 42 + i * 214;
+      ctx.fillStyle = 'rgba(255,255,255,.045)';
+      ctx.beginPath(); ctx.roundRect(sx, statY, statW, statH, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,190,220,.18)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8fa7bd'; ctx.font = '700 10px Rajdhani, sans-serif';
+      ctx.fillText(item[0], sx + 14, statY + 22);
+      ctx.fillStyle = '#f2f7ff'; ctx.font = '700 21px Rajdhani, sans-serif';
+      ctx.fillText(item[1], sx + 14, statY + 47);
+    });
+
+    const progress = Math.min(1, levelNum / Math.max(1, TEP.LEVELS.length));
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    ctx.fillRect(cardX + 44, cardY + 350, cardW - 88, 4);
+    ctx.fillStyle = accent;
+    ctx.fillRect(cardX + 44, cardY + 350, (cardW - 88) * progress, 4);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#8fa7bd'; ctx.font = '600 11px Rajdhani, sans-serif';
+    ctx.fillText('CAMPAIGN PROGRESS', cardX + 44, cardY + 371);
+    ctx.textAlign = 'right';
+    ctx.fillText(levelNum + ' / ' + TEP.LEVELS.length, cardX + cardW - 44, cardY + 371);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = accent;
+    ctx.font = '700 14px Rajdhani, sans-serif';
+    ctx.fillText(finalCampaign ? '[ ENTER ]  RETURN TO MENU' : '[ ENTER ]  NEXT SECTOR', W / 2, cardY + 405);
+    ctx.fillStyle = '#9fb5c9';
+    ctx.font = '600 11px Rajdhani, sans-serif';
+    ctx.fillText('[ R ] REPLAY     [ ESC ] MENU', W / 2, cardY + 421);
+    ctx.restore();
   }
 
   // ── Main loop ──────────────────────────────────────
@@ -879,21 +943,26 @@ TEP.Game = (() => {
         break;
 
       case 'complete':
-        R.spawnParticles(W/2 + (Math.random()-0.5)*200, H/3, '#ffd700', 1, 2);
         if (pressed('enter') || pressed('return')) {
           keys['enter'] = false;
           keys['return'] = false;
           prevKeys['enter'] = false;
           prevKeys['return'] = false;
-          const nextNum = levelNum + 1;
-          if (endlessActive) {
-            loadLevel(nextNum, true, endlessSeed + nextNum * 0x1337);
-            state = 'endless';
+          if (!endlessActive && levelNum === TEP.LEVELS.length) {
+            state = 'menu';
+            TEP.UI?.showMenu?.();
+            TEP.Sound?.stopBGM?.();
           } else {
-            loadLevel(nextNum);
-            state = 'play';
+            const nextNum = levelNum + 1;
+            if (endlessActive) {
+              loadLevel(nextNum, true, endlessSeed + nextNum * 0x1337);
+              state = 'endless';
+            } else {
+              loadLevel(nextNum);
+              state = 'play';
+            }
+            TEP.Sound?.startBGM?.(level.theme);
           }
-          TEP.Sound?.startBGM?.(level.theme);
         }
         if (pressed('r')) {
           keys['r'] = false;

@@ -17,7 +17,7 @@ TEP.Renderer = (() => {
   function px(x) { return Math.floor(x); }
   function py(y) { return Math.floor(y); }
 
-  // ── Background (NO night, NO darkness) ───────────────
+  // ── Background: atmospheric, but readable ───────────
   function hillY(x, baseY, amp, freq) {
     return baseY + Math.sin(x * freq) * amp + Math.sin(x * freq * 2.3) * amp * 0.35;
   }
@@ -35,21 +35,30 @@ TEP.Renderer = (() => {
   }
 
   function drawBackground(camX, theme) {
+    const lift = (hex, amount) => {
+      const n = parseInt((hex || '#17243a').slice(1), 16);
+      const r = Math.max(0, Math.min(255, (n >> 16) + amount));
+      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+      const b = Math.max(0, Math.min(255, (n & 255) + amount));
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    };
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, theme.skyTop || '#071426');
-    sky.addColorStop(.58, theme.skyBot || '#17243a');
-    sky.addColorStop(1, '#101522');
+    sky.addColorStop(0, lift(theme.skyTop || '#071426', 18));
+    sky.addColorStop(.62, lift(theme.skyBot || '#17243a', 28));
+    sky.addColorStop(1, lift(theme.near || '#263957', 36));
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
     const glow = ctx.createRadialGradient(W*.72, H*.18, 8, W*.72, H*.18, H*.8);
-    glow.addColorStop(0, 'rgba(160,205,255,.19)');
+    glow.addColorStop(0, 'rgba(190,225,255,.20)');
     glow.addColorStop(1, 'rgba(20,30,60,0)');
     ctx.fillStyle = glow; ctx.fillRect(0,0,W,H);
 
+    // Distant scenery stays colourful and low-contrast; the playable layer
+    // remains the brightest, clearest thing on screen.
     const palettes = [
-      [theme.far || '#263957', .035, H*.55, H*.13, .0022],
-      [theme.mid || '#1a2e3c', .085, H*.68, H*.11, .0038],
-      [theme.near || '#101f2c', .19, H*.79, H*.09, .006],
+      [lift(theme.far || '#263957', 42), .035, H*.55, H*.13, .0022],
+      [lift(theme.mid || '#1a2e3c', 38), .085, H*.68, H*.11, .0038],
+      [lift(theme.near || '#101f2c', 34), .19, H*.79, H*.09, .006],
     ];
     for (const [color, speed, base, amp, freq] of palettes) {
       const offset = camX * speed;
@@ -61,14 +70,15 @@ TEP.Renderer = (() => {
       }
       ctx.lineTo(W,H); ctx.closePath();
       const shade=ctx.createLinearGradient(0,base-amp,0,H);
-      shade.addColorStop(0,color); shade.addColorStop(1,'rgba(4,8,18,.98)');
+      shade.addColorStop(0,color);
+      shade.addColorStop(1,'rgba(4,8,18,.12)');
       ctx.fillStyle=shade; ctx.fill();
     }
 
     ctx.globalAlpha=1;
     const fog=ctx.createLinearGradient(0,H*.52,0,H);
     fog.addColorStop(0,'rgba(120,170,220,0)');
-    fog.addColorStop(1,'rgba(5,10,22,.34)');
+    fog.addColorStop(1,'rgba(5,10,22,.12)');
     ctx.fillStyle=fog; ctx.fillRect(0,H*.45,W,H*.55);
   }
 
@@ -80,20 +90,20 @@ TEP.Renderer = (() => {
 
     // Hand-built, tile-like platform art: a carved slab with a readable top,
     // broken stone/metal face, and biome-coloured inlays. Gameplay geometry is untouched.
-    const baseTop = p.icy ? '#c9f4ff' : (p.crumbleTimer > 0 ? '#d18a55' : (theme.platformTop || '#8e9eae'));
-    const baseSide = p.icy ? '#548fa8' : (theme.platformSide || '#26384c');
-    const light = theme.platformLight || '#c49a20';
-    const hash = (n) => {
-      let v = (Math.imul((n | 0) ^ 0x45d9f3b, 0x45d9f3b) ^ 0x27d4eb2d) >>> 0;
-      v = Math.imul(v ^ (v >>> 16), 0x45d9f3b) >>> 0;
-      return (v ^ (v >>> 16)) >>> 0;
-    };
     const palette = (hex, amount) => {
       const n = parseInt(hex.slice(1), 16);
       const r = Math.max(0, Math.min(255, (n >> 16) + amount));
       const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
       const b = Math.max(0, Math.min(255, (n & 255) + amount));
       return 'rgb(' + r + ',' + g + ',' + b + ')';
+    };
+    const baseTop = p.icy ? '#e3faff' : (p.crumbleTimer > 0 ? '#e5a36d' : palette(theme.platformTop || '#8e9eae', 34));
+    const baseSide = p.icy ? '#70b7d0' : palette(theme.platformSide || '#26384c', 20);
+    const light = theme.platformLight || '#c49a20';
+    const hash = (n) => {
+      let v = (Math.imul((n | 0) ^ 0x45d9f3b, 0x45d9f3b) ^ 0x27d4eb2d) >>> 0;
+      v = Math.imul(v ^ (v >>> 16), 0x45d9f3b) >>> 0;
+      return (v ^ (v >>> 16)) >>> 0;
     };
     const seed = hash(Math.floor(p.x * 3) ^ Math.floor(p.y * 7) ^ Math.floor(w));
     const topH = Math.max(3, Math.min(6, Math.round(h * .22)));
@@ -166,6 +176,37 @@ TEP.Renderer = (() => {
       ctx.lineTo(cx - 2, y + 4);
       ctx.lineTo(cx + 1, y + 6);
       ctx.stroke();
+    }
+
+    // Give each biome its own material signature without sacrificing the readable top edge.
+    const biome = theme.name || '';
+    if (/Crystal/.test(biome)) {
+      ctx.fillStyle = 'rgba(238,252,255,.88)';
+      ctx.beginPath(); ctx.moveTo(x + 12, y + 1); ctx.lineTo(x + 17, y - 5); ctx.lineTo(x + 22, y + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(105,225,255,.72)'; ctx.fillRect(x + Math.floor(w * .62), faceY + 4, 9, 1);
+    } else if (/Forest|Cave|Ruins/.test(biome)) {
+      ctx.fillStyle = 'rgba(65,126,57,.88)';
+      ctx.fillRect(x + 7, y, Math.min(18, w - 14), 2);
+      ctx.fillRect(x + Math.max(8, w - 26), y + 1, 12, 1);
+      ctx.fillStyle = 'rgba(40,80,38,.72)'; ctx.fillRect(x + Math.floor(w * .38), y + h + 3, 2, 4);
+    } else if (/Neon|Time Rift|Paradox/.test(biome)) {
+      ctx.fillStyle = light; ctx.globalAlpha = .88;
+      ctx.fillRect(x + 10, y + 2, Math.max(8, w - 20), 1);
+      ctx.fillRect(x + Math.floor(w * .34), faceY + 4, 2, 4);
+      ctx.fillRect(x + Math.floor(w * .68), faceY + 4, 2, 4);
+      ctx.globalAlpha = 1;
+    } else if (/Frozen|Sky|Ocean/.test(biome)) {
+      ctx.fillStyle = 'rgba(240,252,255,.9)'; ctx.fillRect(x + 6, y + 1, Math.min(w - 12, 20), 1);
+      ctx.fillStyle = 'rgba(100,220,255,.7)'; ctx.fillRect(x + w - 19, faceY + 4, 10, 1);
+    } else if (/Lava|Ember|Blood Moon/.test(biome)) {
+      ctx.fillStyle = 'rgba(255,128,48,.92)';
+      ctx.fillRect(x + 12, faceY + 4, Math.max(5, Math.floor(w * .24)), 1);
+      ctx.fillRect(x + Math.floor(w * .66), faceY + 7, Math.max(4, Math.floor(w * .12)), 1);
+    } else if (/Temple|Desert|Sunset/.test(biome)) {
+      ctx.fillStyle = light; ctx.globalAlpha = .76;
+      ctx.fillRect(x + 8, y + 2, Math.max(6, w - 16), 1);
+      ctx.fillRect(x + Math.floor(w * .5), faceY + 4, 2, 2);
+      ctx.globalAlpha = 1;
     }
 
     // Moving slabs get a pair of mechanical underlights; one-way slabs get a clear rim.
@@ -289,22 +330,34 @@ TEP.Renderer = (() => {
 
   // ── Door ──────────────────────────────────────────────
   function drawDoor(d, camX, camY) {
-    const sx = px(d.x - camX), sy = py(d.y - camY);
+    const sx = px(d.x - camX);
     if (sx + d.w < 0 || sx > W) return;
-    const openH = Math.floor(d.h * d._openAnim);
-    const closedH = d.h - openH;
-    if (closedH <= 0) return;
-    ctx.fillStyle = d.open ? '#336633' : '#331100';
-    ctx.fillRect(sx, sy + openH, d.w, closedH);
-    ctx.fillStyle = d.open ? '#55aa55' : '#662200';
-    for (let row = 0; row < 3; row++) {
-      const dy2 = sy + openH + 4 + row * (closedH / 3.2);
-      ctx.fillRect(sx + 3, py(dy2), d.w - 6, 4);
+    const gateY = d.fullHeight ? 0 : py(d.y - camY);
+    const gateH = d.fullHeight ? H : d.h;
+    const openH = Math.floor(gateH * d._openAnim);
+    const closedH = gateH - openH;
+
+    if (closedH > 0) {
+      ctx.fillStyle = d.open ? 'rgba(76,210,160,.055)' : 'rgba(255,105,58,.16)';
+      ctx.fillRect(sx, gateY + openH, d.w, closedH);
+      ctx.fillStyle = d.open ? 'rgba(112,255,194,.7)' : 'rgba(255,176,92,.95)';
+      ctx.fillRect(sx + 1, gateY + openH, 2, closedH);
+      ctx.fillRect(sx + d.w - 3, gateY + openH, 2, closedH);
+      ctx.fillStyle = d.open ? 'rgba(112,255,194,.32)' : 'rgba(255,176,92,.38)';
+      for (let yy = gateY + openH + 18; yy < gateY + gateH; yy += 34) {
+        ctx.fillRect(sx + 5, yy, d.w - 10, 2);
+      }
     }
-    ctx.fillStyle = d.open ? '#aaffaa' : '#ffaa44';
+
+    ctx.fillStyle = d.open ? 'rgba(10,48,42,.9)' : 'rgba(45,22,16,.96)';
+    ctx.fillRect(sx - 5, H / 2 - 13, d.w + 10, 26);
+    ctx.strokeStyle = d.open ? '#70ffc2' : '#ffb05c';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx - 5, H / 2 - 13, d.w + 10, 26);
+    ctx.fillStyle = d.open ? '#baffdf' : '#fff0d8';
     ctx.font = 'bold 9px "Press Start 2P",monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(d.id, px(sx + d.w / 2), py(sy + openH + 14));
+    ctx.fillText(d.id, px(sx + d.w / 2), H / 2 + 4);
     ctx.textAlign = 'left';
   }
 

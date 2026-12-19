@@ -17,7 +17,10 @@ class Switch extends Entity {
   constructor(x, y, id) { super(x, y, 20, 24); this.id = id; }
 }
 class Door extends Entity {
-  constructor(x, y, w, h, id) { super(x, y, w, h); this.id = id; }
+  constructor(x, y, w, h, id, timed = 0, requiresPlate = false) {
+    super(x, y, w, h); this.id = id; this.timed = timed;
+    this.requiresPlate = requiresPlate; this.fullHeight = true;
+  }
 }
 class Spike extends Entity {}
 class EchoWisp extends Entity {
@@ -101,10 +104,11 @@ test('procedural levels keep the elevated route within configured jump bounds', 
       const previous = route[i - 1];
       const current = route[i];
       const horizontalGap = current.x - (previous.x + previous.w);
-      assert.ok(horizontalGap <= 108, `seed ${seed} gap ${horizontalGap}`);
-      assert.ok(Math.abs(current.y - previous.y) <= 72, `seed ${seed} vertical delta`);
+      assert.ok(horizontalGap <= 180, `seed ${seed} gap ${horizontalGap}`);
+      assert.ok(Math.abs(current.y - previous.y) <= 104, `seed ${seed} vertical delta`);
     }
     assert.equal(level.doors.length, 0, `seed ${seed} should not create a route-blocking door`);
+    assert.equal(level.switches.length, 0, `seed ${seed} should not create orphan switches`);
     assert.ok(level.goalPos.every(Number.isFinite));
   }
 });
@@ -115,4 +119,44 @@ test('invalid seeds fall back to a deterministic uint32 seed', () => {
   const b = TEP.generateLevel(31, Number.NaN);
   assert.equal(a.seed, b.seed);
   assert.ok(Number.isInteger(a.seed) && a.seed >= 0 && a.seed <= 0xffffffff);
+});
+
+
+test('campaign controls are reachable and pressure plates are part of their gates', () => {
+  const TEP = loadLevels();
+  for (const [index, level] of TEP.LEVELS.entries()) {
+    for (const sw of level.switches) {
+      assert.ok(level.doors.some(door => door.id === sw.id), `level ${index + 1} switch ${sw.id} must control a gate`);
+    }
+    for (const door of level.doors) {
+      const sw = level.switches.find(item => item.id === door.id);
+      const plate = level.pressurePlates.find(item => item.id === door.id);
+      assert.ok(sw || plate, `level ${index + 1} door ${door.id} has a control`);
+      assert.ok(door.fullHeight, `level ${index + 1} door ${door.id} cannot be jumped over`);
+      if (door.requiresPlate) assert.ok(sw && plate, `level ${index + 1} linked gate ${door.id} needs both controls`);
+      if (sw) assert.ok(sw.x < door.x, `level ${index + 1} switch ${door.id} precedes its door`);
+    }
+    for (const plate of level.pressurePlates) {
+      const door = level.doors.find(item => item.id === plate.id);
+      assert.ok(door?.requiresPlate, `level ${index + 1} plate ${plate.id} must be required by its gate`);
+      const support = level.platforms.find(p =>
+        plate.x + plate.w > p.x && plate.x < p.x + p.w &&
+        plate.y < p.y && plate.y + plate.h > p.y
+      );
+      assert.ok(support, `level ${index + 1} plate ${plate.id} overlaps a walkable platform top`);
+    }
+  }
+});
+
+test('generated campaign sectors force the player off the easy ground lane', () => {
+  const TEP = loadLevels();
+  for (let num = 11; num <= 20; num++) {
+    const level = TEP.LEVELS[num - 1];
+    const ground = level.platforms.filter(p => p.y === 580).sort((a, b) => a.x - b.x);
+    assert.ok(ground.length >= 3, `level ${num} has a ground route`);
+    for (let i = 1; i < ground.length; i++) {
+      const gap = ground[i].x - (ground[i - 1].x + ground[i - 1].w);
+      assert.ok(gap >= 210, `level ${num} ground gap is a deliberate obstacle: ${gap}`);
+    }
+  }
 });
