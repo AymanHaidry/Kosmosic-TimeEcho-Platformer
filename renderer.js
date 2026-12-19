@@ -444,14 +444,17 @@ TEP.Renderer = (() => {
     ctx.globalAlpha = 1;
   }
 
-  function drawEnemyName(name, cx, y, color) {
+  function drawEnemyName(name, cx, y, color, perk) {
     if(!name)return;
     const label=String(name).toUpperCase().slice(0,18);
     ctx.save();ctx.font='6px "Press Start 2P",monospace';ctx.textAlign='center';
-    const width=Math.min(150,ctx.measureText(label).width+12);
-    ctx.fillStyle='rgba(3,5,14,.78)';ctx.fillRect(cx-width/2,y-11,width,14);
-    ctx.strokeStyle=color;ctx.globalAlpha=.8;ctx.strokeRect(cx-width/2,y-11,width,14);
-    ctx.fillStyle='#f2ecff';ctx.globalAlpha=1;ctx.fillText(label,cx,y-1);
+    const ability=String(perk||'').toUpperCase().slice(0,28);
+    ctx.font='6px \"Press Start 2P\",monospace';
+    const width=Math.min(190,Math.max(ctx.measureText(label).width,ctx.measureText(ability).width*.72)+14);
+    ctx.fillStyle='rgba(3,5,14,.88)';ctx.fillRect(cx-width/2,y-19,width,23);
+    ctx.strokeStyle=color;ctx.globalAlpha=.82;ctx.strokeRect(cx-width/2,y-19,width,23);
+    ctx.fillStyle='#f2ecff';ctx.globalAlpha=1;ctx.font='6px \"Press Start 2P\",monospace';ctx.fillText(label,cx,y-9);
+    ctx.fillStyle=color;ctx.font='5px \"Rajdhani\",sans-serif';ctx.fillText(ability,cx,y+1);
     ctx.restore();
   }
 
@@ -480,7 +483,7 @@ TEP.Renderer = (() => {
     for(let i=0;i<3;i++){const a=t*1.3+i*Math.PI*2/3;ctx.fillStyle=i===0?'#f7dfff':col;ctx.beginPath();ctx.arc(cx+Math.cos(a)*30,cy+Math.sin(a)*24,2.2,0,Math.PI*2);ctx.fill();}
     if(w.corrupt){ctx.strokeStyle='#ffb0dc';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx-24,cy-26);ctx.lineTo(cx+22,cy+25);ctx.stroke();}
     ctx.restore();
-    drawEnemyName(w.name||'RIFT WISP',cx,cy-35,col);
+    drawEnemyName(w.name||'RIFT WISP',cx,cy-35,col,w.perk);
   }
 
   function drawChronoSentinel(s, camX, camY) {
@@ -501,7 +504,7 @@ TEP.Renderer = (() => {
     ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx-7,y+30);ctx.lineTo(cx,y+34+Math.sin(t*3));ctx.lineTo(cx+7,y+30);ctx.stroke();
     if(s.enraged){ctx.strokeStyle='#ffb18a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,y+23,26,t,t+Math.PI*1.7);ctx.stroke();}
     ctx.restore();
-    drawEnemyName(s.name||'CHRONO SENTINEL',cx,y-10,col);
+    drawEnemyName(s.name||'CHRONO SENTINEL',cx,y-10,col,s.perk);
   }
 
   function drawParadoxBeast(b, camX, camY) {
@@ -526,7 +529,7 @@ TEP.Renderer = (() => {
     ctx.strokeStyle='#c05cff';ctx.lineWidth=2;ctx.globalAlpha=.6+p*.3;ctx.beginPath();ctx.arc(cx,cy,w*.78,t,t+Math.PI*1.35);ctx.stroke();
     if(b.roarTimer>0){ctx.globalAlpha=.9;ctx.strokeStyle='#ff6bca';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,w*.95,0,Math.PI*2);ctx.stroke();}
     ctx.restore();
-    drawEnemyName(b.name||'THE MIRROR',cx,y-12,'#d78aff');
+    drawEnemyName(b.name||'THE MIRROR',cx,y-12,'#d78aff',b.perk);
     if(b.antiEcho&&!b.antiEcho.actor.dead){drawActorTrail(b.antiEcho.actor,camX,camY,'#ff6688');drawEchonaut(px(b.antiEcho.actor.x-camX),py(b.antiEcho.actor.y-camY),'#ff6688',b.antiEcho.actor.facingRight,0,.8);}
   }
 
@@ -544,7 +547,7 @@ TEP.Renderer = (() => {
     ctx.fillStyle='#c6ead8';for(let i=0;i<4;i++){const tx=cx-w*.13+i*w*.09;ctx.beginPath();ctx.moveTo(tx,cy+h*.22);ctx.lineTo(tx+2,cy+h*.36);ctx.lineTo(tx+4,cy+h*.22);ctx.fill();}
     ctx.strokeStyle='rgba(160,255,205,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+3,y+h*.55);ctx.lineTo(x-2,y+h*.75+Math.sin(t*4)*2);ctx.moveTo(x+w-3,y+h*.52);ctx.lineTo(x+w+2,y+h*.78+Math.cos(t*3)*2);ctx.stroke();
     ctx.restore();
-    drawEnemyName(s.name||'TEMPORAL SLUDGE',cx,y-8,'#9fffc0');
+    drawEnemyName(s.name||'TEMPORAL SLUDGE',cx,y-8,'#9fffc0',s.perk);
     for(const child of (s.splits||[]))drawTemporalSlime(child,camX,camY);
   }
 
@@ -562,7 +565,7 @@ TEP.Renderer = (() => {
     ctx.strokeStyle='#8e72ff';ctx.lineWidth=2;ctx.globalAlpha=a*.8;ctx.beginPath();ctx.moveTo(cx-s.w*.22,cy+s.h*.25);ctx.lineTo(cx-s.w*.42,cy+s.h*.72+Math.sin(t*3)*3);ctx.moveTo(cx+s.w*.22,cy+s.h*.25);ctx.lineTo(cx+s.w*.45,cy+s.h*.72+Math.cos(t*3)*3);ctx.stroke();
     if(s.charging){ctx.strokeStyle='#c7b6ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,s.w*1.15,t,t+Math.PI*1.55);ctx.stroke();}
     ctx.restore();
-    drawEnemyName(s.name||'VOID SHADE',cx,y-12,'#b8a6ff');
+    drawEnemyName(s.name||'VOID SHADE',cx,y-12,'#b8a6ff',s.perk);
   }
 
   function drawCollectible(c, camX, camY) {
