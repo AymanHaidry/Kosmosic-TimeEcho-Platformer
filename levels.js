@@ -204,7 +204,7 @@ TEP.LEVELS = [
     wisp(1450,340,90,0.9,2),
     slime(2050,290,1960,2160,1.0),
   ],
-  spikes:[], pressurePlates:[new PressurePlate(900,496,'B',1)],
+  spikes:[spike(500,424,26), spike(1755,464,28)], pressurePlates:[],
   lasers:[
     new Laser(600,385,80,'x','L1'),
     new Laser(1650,375,6,'y','L2'),
@@ -295,9 +295,9 @@ TEP.LEVELS = [
   ],
   switches:[new Sw(1010,360,'A'),new Sw(1470,340,'B'),new Sw(2650,420,'C')],
   doors:[
-    new Door(660,330,28,165,'A'),
-    new Door(1285,350,28,170,'B'),
-    new Door(2480,390,28,175,'C'),
+    new Door(1080,300,28,170,'A'),
+    new Door(1555,350,28,170,'B'),
+    new Door(2685,390,28,175,'C'),
   ],
   enemies:[
     wisp(500,380,70,0.9,0),wisp(850,380,60,1.1,1),
@@ -347,7 +347,7 @@ TEP.LEVELS = [
     slime(1870,330,1850,1960,1.1),
     sentinel(2080,410,2070,2160,1.6),
   ],
-  spikes:[], pressurePlates:[], lasers:[], lava:[lava(170,558,110,28), lava(380,558,120,28), lava(610,558,90,28), lava(810,558,100,28), lava(1010,558,110,28), lava(1230,558,100,28), lava(1560,558,100,28), lava(1760,558,90,28), lava(1960,558,110,28), lava(2160,558,110,28), lava(2380,558,100,28), lava(2590,558,90,28), lava(2780,558,90,28)],
+  spikes:[spike(510,424,28), spike(1855,344,28), spike(2685,364,28)], pressurePlates:[], lasers:[], lava:[lava(170,558,110,28), lava(380,558,120,28), lava(610,558,90,28), lava(810,558,100,28), lava(1010,558,110,28), lava(1230,558,100,28), lava(1560,558,100,28), lava(1760,558,90,28), lava(1960,558,110,28), lava(2160,558,110,28), lava(2380,558,100,28), lava(2590,558,90,28), lava(2780,558,90,28)],
   coins:Array.from({length:18},(_,i)=>coin(280+i*160,420-(i%4)*25)),
   shards:[shard(1490,350),shard(2490,430)],
   hint:'Lava flows everywhere. Jump quickly, never linger on small platforms!',
@@ -380,8 +380,8 @@ TEP.LEVELS = [
   ],
   switches:[new Sw(920,360,'A'),new Sw(2095,360,'B')],
   doors:[
-    new Door(1090,395,28,165,'A'),
-    new Door(2380,395,28,165,'B'),
+    new Door(1090,395,28,165,'A',0,true),
+    new Door(2380,395,28,165,'B',0,true),
   ],
   enemies:[
     wisp(500,360,80,0.9,0),wisp(1130,400,70,1.1,1),
@@ -390,8 +390,8 @@ TEP.LEVELS = [
   ],
   spikes:[],
   pressurePlates:[
-    new PressurePlate(690,440,'A',2),   // needs 2 actors
-    new PressurePlate(1490,440,'B',2),  // needs player + echo
+    new PressurePlate(690,435,'A',1),   // an echo holds the plate while the player reaches the lever
+    new PressurePlate(1490,435,'B',1),  // an echo holds the plate while the player reaches the lever
   ],
   lasers:[
     new Laser(1300,315,6,'y','PL1'),
@@ -443,7 +443,7 @@ TEP.LEVELS = [
     wisp(1100,350,70,1.0,0),
     wisp(2600,330,80,1.1,1),
   ],
-  spikes:[], pressurePlates:[], lasers:[], lava:[lavaRiver(180,90,620), lavaRiver(380,90,620), lavaRiver(580,90,620), lavaRiver(780,90,620), lavaRiver(980,90,620), lavaRiver(1180,90,620), lavaRiver(1380,90,620), lavaRiver(1730,90,620), lavaRiver(1930,90,620), lavaRiver(2260,90,620), lavaRiver(2460,90,620), lavaRiver(2660,90,620), lavaRiver(2870,90,620)],
+  spikes:[spike(670,344,28), spike(2555,344,28)], pressurePlates:[], lasers:[], lava:[lavaRiver(180,90,620), lavaRiver(380,90,620), lavaRiver(580,90,620), lavaRiver(780,90,620), lavaRiver(980,90,620), lavaRiver(1180,90,620), lavaRiver(1380,90,620), lavaRiver(1730,90,620), lavaRiver(1930,90,620), lavaRiver(2260,90,620), lavaRiver(2460,90,620), lavaRiver(2660,90,620), lavaRiver(2870,90,620)],
   coins:Array.from({length:20},(_,i)=>coin(280+i*152,440-(i%4)*25)),
   shards:[shard(1650,390),shard(2180,410)],
   hint:'Void Shades become INVISIBLE when you stop recording. Keep recording to see them!',
@@ -485,8 +485,8 @@ TEP.LEVELS = [
   ],
   doors:[
     new Door(1175,415,28,150,'A'),
-    new Door(2285,455,28,150,'B'),
-    new Door(3055,330,28,165,'C'),
+    new Door(2285,455,28,150,'B',0,true),
+    new Door(3055,330,28,165,'C',0,true),
     new Door(3770,380,28,140,'D'),
   ],
   enemies:[
@@ -499,8 +499,8 @@ TEP.LEVELS = [
   ],
   spikes:[],
   pressurePlates:[
-    new PressurePlate(1750,516,'B',2),
-    new PressurePlate(2875,516,'C',3),
+    new PressurePlate(1750,495,'B',1),
+    new PressurePlate(2875,495,'C',1),
   ],
   lasers:[
     new Laser(1000,415,6,'y','NL1'),
@@ -560,8 +560,8 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   // Calibrated to the player's ~5.8px/frame horizontal speed and -13 jump.
   // These are start-to-start distances; the platforms themselves overlap
   // enough to create forgiving landings without removing challenge.
-  const MIN_JUMP_GAP = 42;
-  const MAX_JUMP_GAP = Math.min(108, 72 + difficulty * 36);
+  const MIN_JUMP_GAP = 54 + Math.round(difficulty * 14);
+  const MAX_JUMP_GAP = Math.min(180, 100 + difficulty * 80);
 
   const platforms = [];
   const lavaArr = [];
@@ -569,10 +569,10 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   // Generate ground segments with MANDATORY lava pits (no easy ground run)
   let gx = 0;
   while (gx < worldW) {
-    const segW = rand(120, 220);
+    const segW = rand(105, 165);
     if (gx + segW > worldW) break;
     platforms.push(new Platform(gx, groundY, segW, 40));
-    const gapW = rand(72, 132); // consistent with the playable jump envelope
+    const gapW = rand(220, 300); // too wide for a ground-level run; use the elevated route
     lavaArr.push(new Lava(gx + segW, groundY - 22, gapW, 28));
     gx += segW + gapW;
     if (gapW <= 0) break;
@@ -585,21 +585,21 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   // Construct a guaranteed-reachable platform chain
   let curX = 100, curY = 490, previousWidth = 0;
   const segments = [];
-  const MAX_FALL = 72;
-  const MAX_RISE = 64;
+  const MAX_FALL = 84 + difficulty * 20;
+  const MAX_RISE = 70 + difficulty * 25;
 
   while (curX < worldW - 220) {
     const gap = rand(MIN_JUMP_GAP, MAX_JUMP_GAP);
     const dY = rand(-MAX_RISE, MAX_FALL);
     const newY = Math.max(220, Math.min(510, curY + dY));
-    const pw = rand(112, 168);
+    const pw = rand(100, 152);
     const nextX = curX + (segments.length ? previousWidth + gap : gap + 35);
     if (nextX + pw > worldW - 200) break;
     curX = nextX;
 
-    const moving = rng() < Math.min(0.10, 0.045 + difficulty * 0.055);
-    const crumble = rng() < 0.025 * difficulty;
-    const isIcy = rng() < 0.025 * difficulty;
+    const moving = rng() < Math.min(0.18, 0.08 + difficulty * 0.10);
+    const crumble = rng() < 0.05 + difficulty * 0.10;
+    const isIcy = rng() < 0.04 + difficulty * 0.08;
 
     const opts = {};
     if (moving) { opts.moving = true; opts.axis = rng() < 0.5 ? 'x' : 'y'; opts.range = rand(35, 55); opts.speed = rf(0.75, 1.05); }
@@ -607,6 +607,11 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
     if (isIcy) opts.icy = true;
 
     platforms.push(new Platform(curX, newY, pw, 16, opts));
+    if (difficulty >= 0.28 && rng() < 0.06 + difficulty * 0.16) {
+      const spikeW = rand(20, 28);
+      const spikeX = curX + rand(12, Math.max(12, pw - spikeW - 12));
+      spikes.push(new Spike(spikeX, newY - 16, spikeW, 16, 'up'));
+    }
     segments.push({ x:curX, y:newY, w:pw });
     previousWidth = pw;
 
@@ -619,7 +624,7 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
     if (rng() < 0.08) shards.push(new Collectible(curX + pw/2 - 8, newY - 26, 'shard'));
 
     // Enemy placement
-    if (segments.length >= 4 && rng() < 0.12 + difficulty * 0.13) {
+    if (segments.length >= 3 && rng() < 0.18 + difficulty * 0.22) {
       const t = difficulty < 0.3 ? 0 : difficulty < 0.6 ? rand(0, 1) : rand(0, 3);
       if (t === 0) enemies.push(new EchoWisp(curX + pw/2, newY - 50, { range:rand(60,100), speed:rf(0.8,1.3) }));
       else if (t === 1) enemies.push(new ChronoSentinel(curX + pw/2, newY - 44, { leftBound:curX, rightBound:curX + pw, speed:rf(1.2,1.8) }));
@@ -630,24 +635,8 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
     curY = newY;
   }
 
-  // Optional switch collectibles remain, but procedural doors are disabled:
-  // random door placement could seal the only traversable route with no
-  // guaranteed reachable switch/alternate path.
-  const swCount = rand(1, 2);
-  const swSegs = [];
-  while (swSegs.length < swCount && segments.length > swCount + 3) {
-    const idx = rand(1, segments.length - 3);
-    if (!swSegs.includes(idx)) swSegs.push(idx);
-  }
-  swSegs.sort((a,b)=>a-b);
-  const ids = ['A','B','C'];
-  swSegs.forEach((si, i) => {
-    const seg = segments[si];
-    const id = ids[i];
-    switches.push(new Sw(seg.x + seg.w / 2, seg.y, id));
-    // No blocking door is generated in the critical path. Hand-authored
-    // campaign levels retain their full switch-and-door puzzle mechanics.
-  });
+  // Procedural campaign sectors deliberately contain no orphan switches.
+  // Switch/door puzzles are authored only where the full route can be verified.
 
   // Occasional beast at high difficulty
   if (difficulty > 0.7 && segments.length > 8) {
@@ -727,7 +716,7 @@ TEP.getDailySeed = function() {
       level.platforms.push(new Platform(Math.max(0,gx-50), gy+42, 150, 20));
     }
     // Fill only extreme gaps; normal puzzle gaps and moving-platform routes remain.
-    const route = level.platforms.filter(p => !p.moving).sort((a,b)=>a.x-b.x);
+    const route = level.platforms.filter(p => !p.moving && p.y < level.worldH - 70).sort((a,b)=>a.x-b.x);
     for (let i=0;i<route.length-1;i++) {
       const a=route[i], b=route[i+1];
       let gap=b.x-(a.x+a.w);
