@@ -178,6 +178,37 @@ TEP.Renderer = (() => {
       ctx.stroke();
     }
 
+    // Give each biome its own material signature without sacrificing the readable top edge.
+    const biome = theme.name || '';
+    if (/Crystal/.test(biome)) {
+      ctx.fillStyle = 'rgba(238,252,255,.88)';
+      ctx.beginPath(); ctx.moveTo(x + 12, y + 1); ctx.lineTo(x + 17, y - 5); ctx.lineTo(x + 22, y + 1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(105,225,255,.72)'; ctx.fillRect(x + Math.floor(w * .62), faceY + 4, 9, 1);
+    } else if (/Forest|Cave|Ruins/.test(biome)) {
+      ctx.fillStyle = 'rgba(65,126,57,.88)';
+      ctx.fillRect(x + 7, y, Math.min(18, w - 14), 2);
+      ctx.fillRect(x + Math.max(8, w - 26), y + 1, 12, 1);
+      ctx.fillStyle = 'rgba(40,80,38,.72)'; ctx.fillRect(x + Math.floor(w * .38), y + h + 3, 2, 4);
+    } else if (/Neon|Time Rift|Paradox/.test(biome)) {
+      ctx.fillStyle = light; ctx.globalAlpha = .88;
+      ctx.fillRect(x + 10, y + 2, Math.max(8, w - 20), 1);
+      ctx.fillRect(x + Math.floor(w * .34), faceY + 4, 2, 4);
+      ctx.fillRect(x + Math.floor(w * .68), faceY + 4, 2, 4);
+      ctx.globalAlpha = 1;
+    } else if (/Frozen|Sky|Ocean/.test(biome)) {
+      ctx.fillStyle = 'rgba(240,252,255,.9)'; ctx.fillRect(x + 6, y + 1, Math.min(w - 12, 20), 1);
+      ctx.fillStyle = 'rgba(100,220,255,.7)'; ctx.fillRect(x + w - 19, faceY + 4, 10, 1);
+    } else if (/Lava|Ember|Blood Moon/.test(biome)) {
+      ctx.fillStyle = 'rgba(255,128,48,.92)';
+      ctx.fillRect(x + 12, faceY + 4, Math.max(5, Math.floor(w * .24)), 1);
+      ctx.fillRect(x + Math.floor(w * .66), faceY + 7, Math.max(4, Math.floor(w * .12)), 1);
+    } else if (/Temple|Desert|Sunset/.test(biome)) {
+      ctx.fillStyle = light; ctx.globalAlpha = .76;
+      ctx.fillRect(x + 8, y + 2, Math.max(6, w - 16), 1);
+      ctx.fillRect(x + Math.floor(w * .5), faceY + 4, 2, 2);
+      ctx.globalAlpha = 1;
+    }
+
     // Moving slabs get a pair of mechanical underlights; one-way slabs get a clear rim.
     if (p.moving) {
       ctx.fillStyle = 'rgba(105,225,255,.75)';
