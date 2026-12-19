@@ -15,7 +15,7 @@
 
   TEP.STUDIO = {
     version: '1.0.0',
-    artDirection: 'cinematic-voxel-shading',
+    artDirection: 'original-pixel-art',
     diagnostics: {
       levelCount: levels.length,
       issues,
@@ -39,11 +39,6 @@
       };
     }
   };
-
-  // The canvas should stay crisp at native resolution but never be enlarged
-  // with nearest-neighbour pixel-art scaling.
-  const canvas = document.getElementById('game-canvas');
-  if (canvas) canvas.style.imageRendering = 'auto';
 
   // Supabase's public anon key is intentionally client-side; never expose a
   // service-role key here. Check connectivity without blocking guest play.
