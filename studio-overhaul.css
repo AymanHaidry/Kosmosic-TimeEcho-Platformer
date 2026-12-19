@@ -1,0 +1,4 @@
+/* Targeted rendering overrides — existing Liquid Glass UI remains unchanged. */
+#game-canvas { image-rendering: auto !important; }
+.pet-canvas, .pet-canvas-wrap canvas { image-rendering: auto !important; }
+#game-canvas { filter: saturate(1.04) contrast(1.025); }
