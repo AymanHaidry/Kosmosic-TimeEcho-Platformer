@@ -644,7 +644,7 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   swSegs.forEach((si, i) => {
     const seg = segments[si];
     const id = ids[i];
-    switches.push(new Switch(seg.x + seg.w / 2, seg.y, id));
+    switches.push(new Sw(seg.x + seg.w / 2, seg.y, id));
     // No blocking door is generated in the critical path. Hand-authored
     // campaign levels retain their full switch-and-door puzzle mechanics.
   });
