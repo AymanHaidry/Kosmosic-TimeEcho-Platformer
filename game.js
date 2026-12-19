@@ -762,7 +762,7 @@ TEP.Game = (() => {
   // ── Complete screen ────────────────────────────────
   function drawCompleteScreen() {
     const d = completionData || {};
-    const finalCampaign = !endlessActive && levelNum >= TEP.LEVELS.length;
+    const finalCampaign = !endlessActive && levelNum === TEP.LEVELS.length;
     const accent = finalCampaign ? '#ffd166' : '#63e4d5';
     const cardX = 116, cardY = 48, cardW = 728, cardH = 424;
 
@@ -945,7 +945,7 @@ TEP.Game = (() => {
           keys['return'] = false;
           prevKeys['enter'] = false;
           prevKeys['return'] = false;
-          if (!endlessActive && levelNum >= TEP.LEVELS.length) {
+          if (!endlessActive && levelNum === TEP.LEVELS.length) {
             state = 'menu';
             TEP.UI?.showMenu?.();
             TEP.Sound?.stopBGM?.();
