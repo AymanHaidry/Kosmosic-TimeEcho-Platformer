@@ -18,7 +18,8 @@ class Switch extends Entity {
 }
 class Door extends Entity {
   constructor(x, y, w, h, id, timed = 0, requiresPlate = false) {
-    super(x, y, w, h); this.id = id; this.timed = timed; this.requiresPlate = requiresPlate;
+    super(x, y, w, h); this.id = id; this.timed = timed;
+    this.requiresPlate = requiresPlate; this.fullHeight = true;
   }
 }
 class Spike extends Entity {}
@@ -131,6 +132,7 @@ test('campaign controls are reachable and pressure plates are part of their gate
       const sw = level.switches.find(item => item.id === door.id);
       const plate = level.pressurePlates.find(item => item.id === door.id);
       assert.ok(sw || plate, `level ${index + 1} door ${door.id} has a control`);
+      assert.ok(door.fullHeight, `level ${index + 1} door ${door.id} cannot be jumped over`);
       if (door.requiresPlate) assert.ok(sw && plate, `level ${index + 1} linked gate ${door.id} needs both controls`);
       if (sw) assert.ok(sw.x < door.x, `level ${index + 1} switch ${door.id} precedes its door`);
     }
