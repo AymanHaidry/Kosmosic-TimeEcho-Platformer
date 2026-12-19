@@ -330,22 +330,34 @@ TEP.Renderer = (() => {
 
   // ── Door ──────────────────────────────────────────────
   function drawDoor(d, camX, camY) {
-    const sx = px(d.x - camX), sy = py(d.y - camY);
+    const sx = px(d.x - camX);
     if (sx + d.w < 0 || sx > W) return;
-    const openH = Math.floor(d.h * d._openAnim);
-    const closedH = d.h - openH;
-    if (closedH <= 0) return;
-    ctx.fillStyle = d.open ? '#336633' : '#331100';
-    ctx.fillRect(sx, sy + openH, d.w, closedH);
-    ctx.fillStyle = d.open ? '#55aa55' : '#662200';
-    for (let row = 0; row < 3; row++) {
-      const dy2 = sy + openH + 4 + row * (closedH / 3.2);
-      ctx.fillRect(sx + 3, py(dy2), d.w - 6, 4);
+    const gateY = d.fullHeight ? 0 : py(d.y - camY);
+    const gateH = d.fullHeight ? H : d.h;
+    const openH = Math.floor(gateH * d._openAnim);
+    const closedH = gateH - openH;
+
+    if (closedH > 0) {
+      ctx.fillStyle = d.open ? 'rgba(76,210,160,.055)' : 'rgba(255,105,58,.16)';
+      ctx.fillRect(sx, gateY + openH, d.w, closedH);
+      ctx.fillStyle = d.open ? 'rgba(112,255,194,.7)' : 'rgba(255,176,92,.95)';
+      ctx.fillRect(sx + 1, gateY + openH, 2, closedH);
+      ctx.fillRect(sx + d.w - 3, gateY + openH, 2, closedH);
+      ctx.fillStyle = d.open ? 'rgba(112,255,194,.32)' : 'rgba(255,176,92,.38)';
+      for (let yy = gateY + openH + 18; yy < gateY + gateH; yy += 34) {
+        ctx.fillRect(sx + 5, yy, d.w - 10, 2);
+      }
     }
-    ctx.fillStyle = d.open ? '#aaffaa' : '#ffaa44';
+
+    ctx.fillStyle = d.open ? 'rgba(10,48,42,.9)' : 'rgba(45,22,16,.96)';
+    ctx.fillRect(sx - 5, H / 2 - 13, d.w + 10, 26);
+    ctx.strokeStyle = d.open ? '#70ffc2' : '#ffb05c';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx - 5, H / 2 - 13, d.w + 10, 26);
+    ctx.fillStyle = d.open ? '#baffdf' : '#fff0d8';
     ctx.font = 'bold 9px "Press Start 2P",monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(d.id, px(sx + d.w / 2), py(sy + openH + 14));
+    ctx.fillText(d.id, px(sx + d.w / 2), H / 2 + 4);
     ctx.textAlign = 'left';
   }
 
