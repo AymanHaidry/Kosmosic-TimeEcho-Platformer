@@ -400,7 +400,7 @@ TEP.LEVELS = [
   lava:[lavaRiver(180,90,600), lavaRiver(390,90,600), lavaRiver(590,90,600), lavaRiver(790,90,600), lavaRiver(1000,90,600), lavaRiver(1210,90,600), lavaRiver(1400,90,600), lavaRiver(1740,90,600), lavaRiver(1960,90,600), lavaRiver(2290,90,600), lavaRiver(2500,90,600)],
   coins:Array.from({length:18},(_,i)=>coin(280+i*158,420-(i%4)*25)),
   shards:[shard(1665,330),shard(2215,270)],
-  hint:'Pressure plates need 2 actors simultaneously — coordinate your echo perfectly!',
+  hint:'Leave an echo on each plate while you reach its matching lever. Both controls must stay active!',
 },
 
 // ━━ LEVEL 9 — "Void Stalker" ━━ VoidShades introduced, night
