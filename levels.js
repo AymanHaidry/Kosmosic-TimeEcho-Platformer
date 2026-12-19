@@ -557,9 +557,8 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   const worldW = 3000 + rand(0, 800);
   const worldH = 620;
   const groundY = 580;
-  // Calibrated to the player's ~5.8px/frame horizontal speed and -13 jump.
-  // These are start-to-start distances; the platforms themselves overlap
-  // enough to create forgiving landings without removing challenge.
+  // The elevated route tightens toward the player's jump envelope as difficulty rises.
+  // Gaps are edge-to-edge; vertical offsets are bounded separately below.
   const MIN_JUMP_GAP = 54 + Math.round(difficulty * 14);
   const MAX_JUMP_GAP = Math.min(180, 100 + difficulty * 80);
 
