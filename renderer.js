@@ -65,15 +65,6 @@ TEP.Renderer = (() => {
       ctx.fillStyle=shade; ctx.fill();
     }
 
-    // Distant atmospheric structures create depth without obscuring the route.
-    const drift=camX*.12;
-    for(let i=0;i<7;i++){
-      const x=((i*227-drift)%(W+260)+(W+260))%(W+260)-100;
-      const y=H*.28+(i%3)*24;
-      ctx.globalAlpha=.10+(i%2)*.04;
-      ctx.fillStyle=theme.platformLight||'#9ac8e8';
-      ctx.beginPath(); ctx.moveTo(x,y+38); ctx.lineTo(x+42,y-18-(i%2)*15); ctx.lineTo(x+84,y+38); ctx.closePath(); ctx.fill();
-    }
     ctx.globalAlpha=1;
     const fog=ctx.createLinearGradient(0,H*.52,0,H);
     fog.addColorStop(0,'rgba(120,170,220,0)');
