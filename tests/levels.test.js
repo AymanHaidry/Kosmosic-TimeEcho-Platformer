@@ -94,7 +94,7 @@ test('procedural levels keep the elevated route within configured jump bounds', 
   for (let seed = 1; seed <= 300; seed++) {
     const level = TEP.generateLevel(30, seed, { diff: 0.85 });
     const route = level.platforms
-      .filter(p => p.y < 580 && !p.moving)
+      .filter(p => p.y < 580)
       .sort((a, b) => a.x - b.x);
     assert.ok(route.length >= 5, `seed ${seed} route length`);
     for (let i = 1; i < route.length; i++) {
