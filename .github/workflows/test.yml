@@ -1,0 +1,19 @@
+name: Game tests
+on:
+  push:
+    branches: [main, studio-overhaul]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: npm run test:syntax
+      - name: Run engine and generation tests
+        run: npm test
