@@ -35,71 +35,83 @@ TEP.Renderer = (() => {
   }
 
   function drawBackground(camX, theme) {
-    // Simple gradient sky — no night, no darkness overlay
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, theme.skyTop);
-    g.addColorStop(1, theme.skyBot);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, theme.skyTop || '#071426');
+    sky.addColorStop(.58, theme.skyBot || '#17243a');
+    sky.addColorStop(1, '#101522');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
-    drawHillLayer(theme.far  || theme.layers?.[0] || '#111', camX, 0.04, H * 0.55, H * 0.12, 0.003);
-    drawHillLayer(theme.mid  || theme.layers?.[1] || '#181818', camX, 0.12, H * 0.65, H * 0.10, 0.005);
-    drawHillLayer(theme.near || theme.layers?.[2] || '#222', camX, 0.28, H * 0.76, H * 0.09, 0.007);
+    const glow = ctx.createRadialGradient(W*.72, H*.18, 8, W*.72, H*.18, H*.8);
+    glow.addColorStop(0, 'rgba(160,205,255,.19)');
+    glow.addColorStop(1, 'rgba(20,30,60,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0,0,W,H);
+
+    const palettes = [
+      [theme.far || '#263957', .035, H*.55, H*.13, .0022],
+      [theme.mid || '#1a2e3c', .085, H*.68, H*.11, .0038],
+      [theme.near || '#101f2c', .19, H*.79, H*.09, .006],
+    ];
+    for (const [color, speed, base, amp, freq] of palettes) {
+      const offset = camX * speed;
+      ctx.beginPath(); ctx.moveTo(0,H);
+      for(let x=0;x<=W+12;x+=6) {
+        const wx=x+offset;
+        const y=base+Math.sin(wx*freq)*amp+Math.sin(wx*freq*1.73)*amp*.24;
+        ctx.lineTo(x,y);
+      }
+      ctx.lineTo(W,H); ctx.closePath();
+      const shade=ctx.createLinearGradient(0,base-amp,0,H);
+      shade.addColorStop(0,color); shade.addColorStop(1,'rgba(4,8,18,.98)');
+      ctx.fillStyle=shade; ctx.fill();
+    }
+
+    // Distant atmospheric structures create depth without obscuring the route.
+    const drift=camX*.12;
+    for(let i=0;i<7;i++){
+      const x=((i*227-drift)%(W+260)+(W+260))%(W+260)-100;
+      const y=H*.28+(i%3)*24;
+      ctx.globalAlpha=.10+(i%2)*.04;
+      ctx.fillStyle=theme.platformLight||'#9ac8e8';
+      ctx.beginPath(); ctx.moveTo(x,y+38); ctx.lineTo(x+42,y-18-(i%2)*15); ctx.lineTo(x+84,y+38); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    const fog=ctx.createLinearGradient(0,H*.52,0,H);
+    fog.addColorStop(0,'rgba(120,170,220,0)');
+    fog.addColorStop(1,'rgba(5,10,22,.34)');
+    ctx.fillStyle=fog; ctx.fillRect(0,H*.45,W,H*.55);
   }
 
   // ── Platform ──────────────────────────────────────────
   function drawPlatform(p, camX, camY, theme) {
     if (p.crumbled) return;
-    const sx = px(p.x - camX), sy = py(p.y - camY);
-    if (sx + p.w < -4 || sx > W || sy + p.h < -4 || sy > H) return;
-
-    const topC  = p.icy  ? '#9ae4f5'
-                 : p.crumbleTimer > 0 ? '#cc6600'
-                 : theme.platformTop  || '#7a5a10';
-    const sideC = p.icy  ? '#5ab0cc' : theme.platformSide || '#4a3508';
-    const litC  = p.icy  ? '#ccf5ff' : theme.platformLight|| '#c49a20';
-
-    const sideH = Math.min(12, p.h + 6);
-    ctx.fillStyle = sideC;
-    ctx.fillRect(sx, sy + p.h, p.w, sideH);
-
-    const bz = 8;
-    for (let bx = 0; bx < p.w; bx += bz) {
-      const bw = Math.min(bz, p.w - bx);
-      ctx.fillStyle = Math.floor(bx / bz) % 2 === 0 ? topC : litC;
-      ctx.fillRect(sx + bx, sy, bw, p.h);
+    const x=p.x-camX, y=p.y-camY, w=p.w, h=p.h;
+    if(x+w<-20||x>W+20||y+h<-30||y>H+30) return;
+    const top=p.icy?'#b9efff':(p.crumbleTimer>0?'#d77a39':(theme.platformTop||'#8e9eae'));
+    const side=p.icy?'#4b9dbb':(theme.platformSide||'#26384c');
+    ctx.save();
+    ctx.shadowColor=p.icy?'rgba(95,220,255,.35)':'rgba(0,0,0,.42)';
+    ctx.shadowBlur=14; ctx.shadowOffsetY=7;
+    const body=ctx.createLinearGradient(0,y,0,y+h+12);
+    body.addColorStop(0,top); body.addColorStop(.22,top); body.addColorStop(1,side);
+    ctx.fillStyle=body; ctx.beginPath(); ctx.roundRect(x,y,w,h+9,5); ctx.fill();
+    ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+    const highlight=ctx.createLinearGradient(x,y,x,y+h);
+    highlight.addColorStop(0,'rgba(255,255,255,.52)');
+    highlight.addColorStop(.3,'rgba(255,255,255,.10)');
+    highlight.addColorStop(1,'rgba(0,0,0,.18)');
+    ctx.fillStyle=highlight; ctx.beginPath(); ctx.roundRect(x+1,y+1,w-2,h-1,4); ctx.fill();
+    ctx.fillStyle=p.icy?'rgba(235,255,255,.72)':'rgba(255,255,255,.28)';
+    ctx.fillRect(x+7,y+2,Math.max(0,w-14),1.5);
+    if(p.moving){
+      ctx.strokeStyle='rgba(140,225,255,.7)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.roundRect(x+2,y+2,w-4,h+4,4);ctx.stroke();
     }
-    ctx.fillStyle = litC;
-    ctx.fillRect(sx, sy, p.w, 2);
-
-    if (p.icy) {
-      ctx.fillStyle = 'rgba(200,245,255,0.35)';
-      ctx.fillRect(sx + 2, sy + 2, p.w - 4, 3);
+    if(p.crumbleTimer>0){
+      ctx.strokeStyle='rgba(255,225,180,.8)';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(x+w*.32,y+2);ctx.lineTo(x+w*.42,y+h-1);ctx.lineTo(x+w*.56,y+4);ctx.stroke();
     }
-
-    if (p.moving) {
-      ctx.fillStyle = 'rgba(255,220,80,0.18)';
-      ctx.fillRect(sx, sy, p.w, p.h);
-      ctx.fillStyle = 'rgba(255,220,80,0.5)';
-      ctx.fillRect(sx, sy, p.w, 1);
-    }
-
-    if (p.crumbleTimer > 0) {
-      ctx.fillStyle = 'rgba(255,130,0,0.38)';
-      ctx.fillRect(sx, sy, p.w, p.h);
-      ctx.strokeStyle = '#ff5500'; ctx.lineWidth = 1;
-      for (let i = 1; i < 3; i++) {
-        ctx.beginPath();
-        ctx.moveTo(px(sx + p.w * i / 3), sy);
-        ctx.lineTo(px(sx + p.w * i / 3 + 5), sy + p.h);
-        ctx.stroke();
-      }
-    }
-
-    if (p.oneWay) {
-      ctx.fillStyle = 'rgba(126,255,245,0.35)';
-      ctx.fillRect(sx, sy, p.w, 2);
-    }
+    if(p.oneWay){ctx.fillStyle='rgba(160,255,255,.65)';ctx.fillRect(x+4,y+1,w-8,2);}
+    ctx.restore();
   }
 
   // ── Lava — emits warm light into surroundings ─────────
@@ -277,67 +289,40 @@ TEP.Renderer = (() => {
 
   // ── Echonaut ──────────────────────────────────────────
   function drawEchonaut(sx, sy, color, facingRight, frame, alpha, isMoving) {
-    ctx.globalAlpha = alpha;
-    const f = frame;
-
-    const legSwing = (isMoving !== false) ? Math.sin(f * 0.28) * 5 : 0;
-    const armSwing = (isMoving !== false) ? Math.sin(f * 0.28) * 4 : 0;
-
-    ctx.fillStyle = color;
-    const lLegX = sx + 3;
-    const lLegY = sy + 26 + legSwing;
-    ctx.fillRect(lLegX, lLegY, 7, 10);
-    ctx.fillStyle = _darken(color, 0.55);
-    ctx.fillRect(lLegX - 1, lLegY + 9, 9, 4);
-
-    ctx.fillStyle = color;
-    const rLegX = sx + 12;
-    const rLegY = sy + 26 - legSwing;
-    ctx.fillRect(rLegX, rLegY, 7, 10);
-    ctx.fillStyle = _darken(color, 0.55);
-    ctx.fillRect(rLegX - 1, rLegY + 9, 9, 4);
-
-    ctx.fillStyle = _darken(color, 0.72);
-    ctx.fillRect(sx + 2, sy + 14, 18, 14);
-    ctx.fillStyle = color;
-    ctx.fillRect(sx + 6, sy + 15, 10, 10);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(sx + 9, sy + 18, 4, 4);
-    ctx.fillStyle = color;
-    ctx.fillRect(sx + 10, sy + 19, 2, 2);
-
-    const armY = sy + 15;
-    ctx.fillStyle = _darken(color, 0.65);
-    ctx.fillRect(sx - 2, armY + armSwing, 5, 10);
-    ctx.fillStyle = _darken(color, 0.5);
-    ctx.fillRect(sx - 3, armY + 9 + armSwing, 7, 4);
-    ctx.fillStyle = _darken(color, 0.65);
-    ctx.fillRect(sx + 19, armY - armSwing, 5, 10);
-    ctx.fillStyle = _darken(color, 0.5);
-    ctx.fillRect(sx + 18, armY + 9 - armSwing, 7, 4);
-
-    ctx.fillStyle = _darken(color, 0.78);
-    ctx.fillRect(sx + 3, sy + 1, 16, 14);
-    ctx.fillStyle = _darken(color, 0.68);
-    ctx.fillRect(sx + 4, sy, 14, 5);
-
-    ctx.fillStyle = 'rgba(0,0,0,0.9)';
-    ctx.fillRect(sx + 4, sy + 4, 14, 7);
-    ctx.fillStyle = color;
-    ctx.globalAlpha = alpha * 0.8;
-    ctx.fillRect(sx + 5, sy + 5, 12, 4);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#ffffff';
-    if (facingRight) {
-      ctx.fillRect(sx + 13, sy + 6, 3, 2);
-    } else {
-      ctx.fillRect(sx + 6, sy + 6, 3, 2);
-    }
-
-    ctx.fillStyle = _darken(color, 0.6);
-    ctx.fillRect(sx + 7, sy + 13, 8, 3);
-
-    ctx.globalAlpha = 1;
+    const a=alpha===undefined?1:alpha, moving=isMoving!==false;
+    const swing=moving?Math.sin(frame*.22)*3:0;
+    ctx.save();ctx.globalAlpha=a;
+    ctx.shadowColor=color;ctx.shadowBlur=12;
+    // Boots and articulated legs
+    ctx.fillStyle='#101927';
+    ctx.beginPath();ctx.roundRect(sx+4,sy+25+swing,7,13,3);ctx.fill();
+    ctx.beginPath();ctx.roundRect(sx+13,sy+25-swing,7,13,3);ctx.fill();
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.roundRect(sx+3,sy+34+swing,9,5,2);ctx.fill();
+    ctx.beginPath();ctx.roundRect(sx+12,sy+34-swing,9,5,2);ctx.fill();
+    // Suit shell
+    const suit=ctx.createLinearGradient(sx,sy+10,sx+24,sy+31);
+    suit.addColorStop(0,'#f2fbff');suit.addColorStop(.12,color);suit.addColorStop(1,_darken(color,.34));
+    ctx.fillStyle=suit;ctx.beginPath();ctx.roundRect(sx+3,sy+12,18,17,6);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.68)';ctx.beginPath();ctx.roundRect(sx+7,sy+16,10,8,3);ctx.fill();
+    ctx.fillStyle='#eafaff';ctx.beginPath();ctx.arc(sx+12,sy+20,2.2,0,Math.PI*2);ctx.fill();
+    // Arms
+    ctx.fillStyle=_darken(color,.48);
+    ctx.beginPath();ctx.roundRect(sx-1,sy+15+swing,6,12,3);ctx.fill();
+    ctx.beginPath();ctx.roundRect(sx+19,sy+15-swing,6,12,3);ctx.fill();
+    // Helmet and glass visor
+    const helmet=ctx.createLinearGradient(sx+2,sy,sx+20,sy+14);
+    helmet.addColorStop(0,'#f8ffff');helmet.addColorStop(.25,color);helmet.addColorStop(1,_darken(color,.32));
+    ctx.fillStyle=helmet;ctx.beginPath();ctx.roundRect(sx+3,sy,18,16,7);ctx.fill();
+    const visor=ctx.createLinearGradient(sx+5,sy+4,sx+18,sy+12);
+    visor.addColorStop(0,'#071827');visor.addColorStop(.5,'#164b67');visor.addColorStop(1,'#020812');
+    ctx.fillStyle=visor;ctx.beginPath();ctx.roundRect(sx+5,sy+4,14,7,4);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    ctx.beginPath();ctx.ellipse(sx+(facingRight?15:9),sy+7.5,2.2,1.2,0,0,Math.PI*2);ctx.fill();
+    // Scarf
+    ctx.strokeStyle=color;ctx.lineWidth=3;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(sx+6,sy+13);ctx.quadraticCurveTo(sx-3,sy+12+Math.sin(frame*.08)*3,sx-9,sy+18);ctx.stroke();
+    ctx.restore();
   }
 
   function _darken(hex, f) {
@@ -412,39 +397,37 @@ TEP.Renderer = (() => {
 
   // ── Pet pixel drawing ─────────────────────────────────
   let _petFrame = 0;
-  function drawPet(petId, playerX, playerY, camX, camY) {
-    if (!petId || petId === 'none') return;
-    const petDef = C.PETS?.find(p => p.id === petId);
-    if (!petDef) return;
-    _petFrame++;
-
-    const sx = px(playerX - camX) + 28;
-    const sy = py(playerY - camY) + 8;
-    const t = _petFrame;
-    const bob = Math.sin(t * 0.08) * 3;
-
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-
-    switch (petId) {
-      case 'chrono_cat':    _drawPixelCat(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'paradox_pup':   _drawPixelDog(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'wisp_bird':     _drawPixelBird(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'copper_golem':  _drawPixelGolem(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'phantom_fox':   _drawPixelFox(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'star_jellyfish':_drawPixelJelly(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'time_ferret':   _drawPixelFerret(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'echo_sprite':   _drawPixelSprite(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'shadow_wolf':   _drawPixelWolf(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'time_turtle':   _drawPixelTurtle(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'neon_butterfly':_drawPixelButterfly(ctx, sx, sy + bob, t, petDef.color); break;
-      case 'chrono_crab':   _drawPixelCrab(ctx, sx, sy + bob, t, petDef.color); break;
-      default:
-        ctx.fillStyle = petDef.color;
-        ctx.fillRect(sx, sy, 16, 16);
+  function drawStudioPet(c, x, y, frame, color, id) {
+    const t=frame*.06, bob=Math.sin(t)*2.2, pulse=1+Math.sin(t*1.4)*.05;
+    c.save();c.translate(x+22,y+21+bob);c.scale(pulse,pulse);
+    c.shadowColor=color;c.shadowBlur=16;c.fillStyle=color;
+    const orb=['star_jellyfish','echo_sprite','wisp_bird','neon_butterfly'].includes(id);
+    if(orb){
+      c.beginPath();c.ellipse(0,0,13,11,0,0,Math.PI*2);c.fill();
+      c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(-4,-4,5,3,-.4,0,Math.PI*2);c.fill();
+      c.strokeStyle=color;c.lineWidth=2;
+      for(let k=0;k<4;k++){const a=t+k*Math.PI/2;c.beginPath();c.moveTo(Math.cos(a)*8,Math.sin(a)*7);c.lineTo(Math.cos(a)*18,Math.sin(a)*17);c.stroke();}
+    }else{
+      c.beginPath();c.ellipse(0,2,15,10,0,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(0,-7,10,Math.PI,Math.PI*2);c.fill();
+      c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(-4,-7,5,3,-.4,0,Math.PI*2);c.fill();
+      c.fillStyle='#101522';
+      c.beginPath();c.arc(-4,-4,1.8,0,Math.PI*2);c.arc(4,-4,1.8,0,Math.PI*2);c.fill();
+      c.strokeStyle=color;c.lineWidth=3;c.lineCap='round';
+      c.beginPath();c.moveTo(-10,7);c.lineTo(-14,13);c.moveTo(10,7);c.lineTo(14,13);c.stroke();
+      if(id==='phantom_fox'||id==='shadow_wolf'||id==='paradox_pup'){
+        c.beginPath();c.moveTo(-9,-13);c.lineTo(-13,-24);c.lineTo(-2,-17);c.fill();
+        c.beginPath();c.moveTo(9,-13);c.lineTo(13,-24);c.lineTo(2,-17);c.fill();
+        c.strokeStyle=color;c.lineWidth=5;c.beginPath();c.moveTo(12,4);c.quadraticCurveTo(27,-2,20,-13);c.stroke();
+      }
+      if(id==='time_turtle'){c.fillStyle='#fff';c.beginPath();c.ellipse(0,2,17,12,0,0,Math.PI*2);c.fill();}
     }
-
-    ctx.restore();
+    c.restore();
+  }
+  function drawPet(petId, playerX, playerY, camX, camY) {
+    if(!petId||petId==='none')return;
+    const def=C.PETS?.find(p=>p.id===petId);if(!def)return;
+    drawStudioPet(ctx,playerX-camX+10,playerY-camY-2,_petFrame++,def.color||'#7cecff',petId);
   }
 
   // ── Enemy ambient glow helper ─────────────────────────
@@ -945,20 +928,7 @@ TEP.Renderer = (() => {
     updateParticles,
     triggerFlash,
     // Expose pixel-art pet drawers for use in shop UI
-    drawPetPixelArt: { 
-      chrono_cat: _drawPixelCat,
-      paradox_pup: _drawPixelDog,
-      wisp_bird: _drawPixelBird,
-      copper_golem: _drawPixelGolem,
-      phantom_fox: _drawPixelFox,
-      star_jellyfish: _drawPixelJelly,
-      time_ferret: _drawPixelFerret,
-      echo_sprite: _drawPixelSprite,
-      shadow_wolf: _drawPixelWolf,
-      time_turtle: _drawPixelTurtle,
-      neon_butterfly: _drawPixelButterfly,
-      chrono_crab: _drawPixelCrab,
-    },
+    drawPetPixelArt: Object.fromEntries((C.PETS||[]).map(p => [p.id, (c,x,y,f,color) => drawStudioPet(c,x,y,f,color||p.color,p.id)])),
     pxRect(x,y,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(px(x),py(y),w,h);}
   };
 })();
