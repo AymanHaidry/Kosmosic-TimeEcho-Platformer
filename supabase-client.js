@@ -8,6 +8,7 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 
 TEP.DB = (() => {
   let accessToken = SUPABASE_ANON;
+  let lastError = null;
 
   function headers(extra = {}) {
     return {
@@ -28,11 +29,15 @@ TEP.DB = (() => {
       const res = await fetch(url, mergedOpts);
       if (!res.ok) {
         const errText = await res.text();
+        lastError = { status: res.status, message: errText };
         console.warn('[DB]', res.status, errText);
         return null;
       }
-      const text = await res.text();
-      return text ? JSON.parse(text) : null;
+      lastError = null;
+      const body = await res.text();
+      if (!body) return [];
+      try { return JSON.parse(body); }
+      catch (_) { return body; }
     } catch (e) {
       console.warn('[DB] fetch error:', e);
       return null;
@@ -63,6 +68,19 @@ TEP.DB = (() => {
   return {
     setToken(tok) {
       accessToken = tok || SUPABASE_ANON;
+    },
+    getLastError() { return lastError; },
+    async healthCheck() {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id&limit=1`, {
+          method: 'GET', headers: headers()
+        });
+        lastError = res.ok ? null : { status: res.status, message: await res.text() };
+        return { ok: res.ok, status: res.status, configured: true };
+      } catch (e) {
+        lastError = { status: 0, message: e.message };
+        return { ok: false, status: 0, configured: true, message: e.message };
+      }
     },
 
     // ── Auth ────────────────────────────────────────────
