@@ -647,6 +647,7 @@ class Door {
     this.x = x; this.y = y; this.w = w; this.h = h;
     this.id = id; this.open = false; this.timed = timed;
     this.requiresPlate = !!requiresPlate;
+    this.fullHeight = true;
     this.timedCounter = 0; this._openAnim = 0;
   }
   update(open) {
