@@ -752,24 +752,6 @@ TEP.Game = (() => {
     ctx.font = '9px "Press Start 2P",monospace';
     ctx.fillText(causeLabels[deathCause] || '💥 PARADOXED', W/2, H/2 - 38);
 
-     // ── Dead screen ────────────────────────────────────
-  function drawDeadScreen() {
-    ctx.fillStyle = 'rgba(15,0,0,0.86)';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.textAlign = 'center';
-    // Big YOU DIED
-    ctx.fillStyle = '#cc0000';
-    ctx.font = 'bold 30px "Press Start 2P",monospace';
-    ctx.fillText('YOU DIED', W/2, H/2 - 70);
-
-    // Cause chip
-    const causeLabels = { spike:'💀 IMPALED', lava:'🌋 INCINERATED', enemy:'👾 ELIMINATED',
-      fall:'🕳 FELL INTO VOID', laser:'⚡ VAPORIZED', generic:'💥 PARADOXED' };
-    ctx.fillStyle = '#ff4444';
-    ctx.font = '9px "Press Start 2P",monospace';
-    ctx.fillText(causeLabels[deathCause] || '💥 PARADOXED', W/2, H/2 - 38);
-
     // Death message (word wrap)
     ctx.fillStyle = '#ff8888';
     ctx.font = '8px "Press Start 2P",monospace';
