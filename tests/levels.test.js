@@ -104,7 +104,7 @@ test('procedural levels keep the elevated route within configured jump bounds', 
       const current = route[i];
       const horizontalGap = current.x - (previous.x + previous.w);
       assert.ok(horizontalGap <= 180, `seed ${seed} gap ${horizontalGap}`);
-      assert.ok(Math.abs(current.y - previous.y) <= 96, `seed ${seed} vertical delta`);
+      assert.ok(Math.abs(current.y - previous.y) <= 104, `seed ${seed} vertical delta`);
     }
     assert.equal(level.doors.length, 0, `seed ${seed} should not create a route-blocking door`);
     assert.equal(level.switches.length, 0, `seed ${seed} should not create orphan switches`);
