@@ -544,7 +544,8 @@ function mulberry32(seed) {
 
 // ── Quality random level generator ────────────────────
 TEP.generateLevel = function(levelNum, seed, overrides = {}) {
-  const rng  = mulberry32(seed || (levelNum * 0x9e3779b1));
+  const normalizedSeed = Number.isFinite(Number(seed)) ? (Number(seed) >>> 0) : ((levelNum * 0x9e3779b1) >>> 0);
+  const rng  = mulberry32(normalizedSeed);
   const rand = (min, max) => min + Math.floor(rng() * (max - min + 1));
   const rf   = (min, max) => min + rng() * (max - min);
 
@@ -556,8 +557,11 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   const worldW = 3000 + rand(0, 800);
   const worldH = 620;
   const groundY = 580;
-  const MIN_JUMP_GAP = 55;
-  const MAX_JUMP_GAP = Math.min(160, 80 + difficulty * 80);
+  // Calibrated to the player's ~5.8px/frame horizontal speed and -13 jump.
+  // These are start-to-start distances; the platforms themselves overlap
+  // enough to create forgiving landings without removing challenge.
+  const MIN_JUMP_GAP = 42;
+  const MAX_JUMP_GAP = Math.min(108, 72 + difficulty * 36);
 
   const platforms = [];
   const lavaArr = [];
@@ -568,7 +572,7 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
     const segW = rand(120, 220);
     if (gx + segW > worldW) break;
     platforms.push(new Platform(gx, groundY, segW, 40));
-    const gapW = rand(80, 170); // always a gap
+    const gapW = rand(72, 132); // consistent with the playable jump envelope
     lavaArr.push(new Lava(gx + segW, groundY - 22, gapW, 28));
     gx += segW + gapW;
     if (gapW <= 0) break;
@@ -579,40 +583,43 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   const switches = [], doors = [], pressurePlates = [];
 
   // Construct a guaranteed-reachable platform chain
-  let curX = 100, curY = 490;
+  let curX = 100, curY = 490, previousWidth = 0;
   const segments = [];
-  const MAX_FALL = 120;
-  const MAX_RISE = 100;
+  const MAX_FALL = 72;
+  const MAX_RISE = 64;
 
   while (curX < worldW - 220) {
-    const gap  = rand(MIN_JUMP_GAP, MAX_JUMP_GAP);
-    const dY   = rand(-MAX_RISE, MAX_FALL);
+    const gap = rand(MIN_JUMP_GAP, MAX_JUMP_GAP);
+    const dY = rand(-MAX_RISE, MAX_FALL);
     const newY = Math.max(220, Math.min(510, curY + dY));
-    const pw   = rand(80, 160);
-    if (curX + gap + pw > worldW - 200) break;
-    curX += gap;
+    const pw = rand(112, 168);
+    const nextX = curX + (segments.length ? previousWidth + gap : gap + 35);
+    if (nextX + pw > worldW - 200) break;
+    curX = nextX;
 
-    const moving   = rng() < 0.22 + difficulty * 0.2;
-    const crumble  = rng() < 0.12 * difficulty;
-    const isIcy    = rng() < 0.10 * difficulty;
+    const moving = rng() < Math.min(0.10, 0.045 + difficulty * 0.055);
+    const crumble = rng() < 0.025 * difficulty;
+    const isIcy = rng() < 0.025 * difficulty;
 
     const opts = {};
-    if (moving) { opts.moving = true; opts.axis = rng() < 0.5 ? 'x' : 'y'; opts.range = rand(50, 90); opts.speed = rf(0.9, 1.5); }
+    if (moving) { opts.moving = true; opts.axis = rng() < 0.5 ? 'x' : 'y'; opts.range = rand(35, 55); opts.speed = rf(0.75, 1.05); }
     if (crumble) opts.crumble = true;
-    if (isIcy)   opts.icy = true;
+    if (isIcy) opts.icy = true;
 
     platforms.push(new Platform(curX, newY, pw, 16, opts));
     segments.push({ x:curX, y:newY, w:pw });
+    previousWidth = pw;
 
-    // Lava between platforms on ground
-    if (rng() < 0.6) lavaArr.push(new Lava(curX - gap + 10, groundY - 22, gap - 20, 28));
+    // Lava is visual/physical ground hazard only; the elevated route remains
+    // a separate, continuously reachable platform chain.
+    if (rng() < 0.35 && gap > 65) lavaArr.push(new Lava(curX - gap + 8, groundY - 22, gap - 16, 28));
 
     // Coin on platform
     if (rng() < 0.72) coins.push(new Collectible(curX + pw/2 - 8, newY - 26, 'coin'));
     if (rng() < 0.08) shards.push(new Collectible(curX + pw/2 - 8, newY - 26, 'shard'));
 
     // Enemy placement
-    if (segments.length >= 3 && rng() < 0.28 + difficulty * 0.32) {
+    if (segments.length >= 4 && rng() < 0.12 + difficulty * 0.13) {
       const t = difficulty < 0.3 ? 0 : difficulty < 0.6 ? rand(0, 1) : rand(0, 3);
       if (t === 0) enemies.push(new EchoWisp(curX + pw/2, newY - 50, { range:rand(60,100), speed:rf(0.8,1.3) }));
       else if (t === 1) enemies.push(new ChronoSentinel(curX + pw/2, newY - 44, { leftBound:curX, rightBound:curX + pw, speed:rf(1.2,1.8) }));
@@ -623,8 +630,10 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
     curY = newY;
   }
 
-  // Place 2-3 switches + doors
-  const swCount = rand(1, 3);
+  // Optional switch collectibles remain, but procedural doors are disabled:
+  // random door placement could seal the only traversable route with no
+  // guaranteed reachable switch/alternate path.
+  const swCount = rand(1, 2);
   const swSegs = [];
   while (swSegs.length < swCount && segments.length > swCount + 3) {
     const idx = rand(1, segments.length - 3);
@@ -635,9 +644,9 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
   swSegs.forEach((si, i) => {
     const seg = segments[si];
     const id = ids[i];
-    switches.push(new Switch(seg.x + seg.w / 2, seg.y, id));
-    const dSeg = segments[Math.min(segments.length-1, si + rand(1,3))];
-    if (dSeg) doors.push(new Door(dSeg.x - 30, dSeg.y - 160, 28, 160, id));
+    switches.push(new Sw(seg.x + seg.w / 2, seg.y, id));
+    // No blocking door is generated in the critical path. Hand-authored
+    // campaign levels retain their full switch-and-door puzzle mechanics.
   });
 
   // Occasional beast at high difficulty
@@ -663,7 +672,7 @@ TEP.generateLevel = function(levelNum, seed, overrides = {}) {
     pressurePlates, lasers: [],
     lava: lavaArr,
     coins, shards,
-    generated: true, seed,
+    generated: true, seed: normalizedSeed,
     hint: 'Generated level — master your echoes and avoid the lava!',
   };
 };

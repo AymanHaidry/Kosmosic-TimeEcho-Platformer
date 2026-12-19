@@ -852,17 +852,44 @@ function showMainLaunchpad() {
    PATCH GAME — show canvas (transparent bg), parallax persists
    ════════════════════════════════════════════════════════ */
 function patchGameForLaunchpad() {
-  if (!window.TEP?.Game) return;
-  const origStart   = TEP.Game.startLevel?.bind(TEP.Game);
+  if (!window.TEP?.Game || TEP.Game.__launchpadPatched) return;
+  const origStart = TEP.Game.startLevel?.bind(TEP.Game);
   const origEndless = TEP.Game.startEndless?.bind(TEP.Game);
-  const hideMenu = () => {
+  const showGame = () => {
     const mg = document.getElementById('main-game');
-    mg.style.display = 'flex';
-    document.getElementById('app').style.display = 'none';
+    const app = document.getElementById('app');
+    if (mg) mg.style.display = 'flex';
+    if (app) app.style.display = 'none';
     document.querySelectorAll('.tep-panel').forEach(p => p.classList.add('hidden'));
   };
-  if (origStart)   TEP.Game.startLevel   = (...a) => { hideMenu(); origStart(...a); };
-  if (origEndless) TEP.Game.startEndless = (...a) => { hideMenu(); origEndless(...a); };
+  const restoreMenu = error => {
+    console.error('[Time Echo] Unable to start game:', error);
+    const mg = document.getElementById('main-game');
+    const app = document.getElementById('app');
+    if (mg) mg.style.display = 'none';
+    if (app) app.style.display = 'flex';
+    TEP.Game.goMenu?.();
+    TEP.UI?.showMenu?.();
+    showToastLocal('Level could not start. Menu restored.', '#ff7e7e');
+    return false;
+  };
+  if (origStart) TEP.Game.startLevel = (...args) => {
+    try {
+      const result = origStart(...args);
+      if (TEP.Game.getState?.() !== 'play') throw new Error('Engine did not enter play state.');
+      showGame();
+      return result;
+    } catch (error) { return restoreMenu(error); }
+  };
+  if (origEndless) TEP.Game.startEndless = (...args) => {
+    try {
+      const result = origEndless(...args);
+      if (TEP.Game.getState?.() !== 'endless') throw new Error('Engine did not enter endless state.');
+      showGame();
+      return result;
+    } catch (error) { return restoreMenu(error); }
+  };
+  TEP.Game.__launchpadPatched = true;
 }
 
 /* ════════════════════════════════════════════════════════

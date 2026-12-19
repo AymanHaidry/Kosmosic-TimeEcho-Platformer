@@ -76,30 +76,41 @@ TEP.Game = (() => {
       def = TEP.generateLevel(num, seed || (num * 0x9e3779b1));
     }
 
-    // Deep-copy level definition
-    function copyObj(src) {
+    if (!def || typeof def !== 'object') throw new Error('Level ' + num + ' has no valid definition.');
+    // Older authored levels may omit optional collections. Normalize every
+    // collection before cloning so one missing array cannot abort launch.
+    const list = key => Array.isArray(def[key]) ? def[key] : [];
+    const copyObj = src => {
+      if (!src || typeof src !== 'object') return src;
       return Object.assign(Object.create(Object.getPrototypeOf(src)), src);
-    }
+    };
+    const start = Array.isArray(def.start) ? def.start : [60, (def.worldH || 620) - 100];
+    const goal = Array.isArray(def.goalPos) ? def.goalPos : [(def.worldW || 2400) - 100, (def.worldH || 620) - 160];
     level = {
       ...def,
-      platforms:      def.platforms.map(copyObj),
-      switches:       def.switches.map(copyObj),
-      doors:          def.doors.map(copyObj),
-      enemies:        def.enemies.map(e => {
+      worldW: Number.isFinite(def.worldW) ? def.worldW : 2400,
+      worldH: Number.isFinite(def.worldH) ? def.worldH : 620,
+      start: [...start],
+      goalPos: [...goal],
+      platforms:      list('platforms').map(copyObj),
+      switches:       list('switches').map(copyObj),
+      doors:          list('doors').map(copyObj),
+      enemies:        list('enemies').map(e => {
         const copy = copyObj(e);
         if (copy.history) copy.history = [];
         if (copy.antiEcho) copy.antiEcho = null;
         if (copy.splits) copy.splits = [];
         return copy;
       }),
-      spikes:         def.spikes.map(copyObj),
-      lasers:         def.lasers.map(copyObj),
-      coins:          def.coins.map(copyObj),
-      shards:         def.shards.map(copyObj),
-      pressurePlates: def.pressurePlates.map(copyObj),
-      lava:           (def.lava || []).map(copyObj),
-      flagObj:        new TEP.Flag(def.goalPos[0], def.goalPos[1]),
+      spikes:         list('spikes').map(copyObj),
+      lasers:         list('lasers').map(copyObj),
+      coins:          list('coins').map(copyObj),
+      shards:         list('shards').map(copyObj),
+      pressurePlates: list('pressurePlates').map(copyObj),
+      lava:           list('lava').map(copyObj),
+      flagObj:        new TEP.Flag(goal[0], goal[1]),
     };
+    if (!level.platforms.length) throw new Error('Level ' + num + ' contains no platforms.');
 
     resetLevelState();
 
@@ -741,24 +752,6 @@ TEP.Game = (() => {
     ctx.font = '9px "Press Start 2P",monospace';
     ctx.fillText(causeLabels[deathCause] || '💥 PARADOXED', W/2, H/2 - 38);
 
-     // ── Dead screen ────────────────────────────────────
-  function drawDeadScreen() {
-    ctx.fillStyle = 'rgba(15,0,0,0.86)';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.textAlign = 'center';
-    // Big YOU DIED
-    ctx.fillStyle = '#cc0000';
-    ctx.font = 'bold 30px "Press Start 2P",monospace';
-    ctx.fillText('YOU DIED', W/2, H/2 - 70);
-
-    // Cause chip
-    const causeLabels = { spike:'💀 IMPALED', lava:'🌋 INCINERATED', enemy:'👾 ELIMINATED',
-      fall:'🕳 FELL INTO VOID', laser:'⚡ VAPORIZED', generic:'💥 PARADOXED' };
-    ctx.fillStyle = '#ff4444';
-    ctx.font = '9px "Press Start 2P",monospace';
-    ctx.fillText(causeLabels[deathCause] || '💥 PARADOXED', W/2, H/2 - 38);
-
     // Death message (word wrap)
     ctx.fillStyle = '#ff8888';
     ctx.font = '8px "Press Start 2P",monospace';
@@ -991,23 +984,26 @@ TEP.Game = (() => {
     },
 
     startLevel(num) {
+      if (!Number.isInteger(Number(num)) || Number(num) < 1) throw new Error('Invalid level number.');
       endlessActive = false;
       deathHandled = false;
       deathCause = 'generic';
-      loadLevel(num);
+      loadLevel(Number(num));
       state = 'play';
+      return true;
     },
 
     startEndless(seed) {
+      const chosenSeed = Number.isFinite(Number(seed)) ? Number(seed) : TEP.getDailySeed();
       endlessActive = true;
       endlessScore = 0;
       endlessDistance = 0;
-      endlessSeed = seed || TEP.getDailySeed();
+      endlessSeed = chosenSeed;
       deathHandled = false;
       deathCause = 'generic';
-      // Generate first endless level
       loadLevel(21, true, endlessSeed);
       state = 'endless';
+      return true;
     },
 
     getState()    { return state; },
