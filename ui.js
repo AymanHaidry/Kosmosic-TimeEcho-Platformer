@@ -450,10 +450,17 @@ TEP.UI = (() => {
 
       btn.onclick = () => {
         if (isLocked) { showToast('🔒 Complete earlier levels first!', '#ff7e7e'); return; }
-        hideAll();
-        if (i === totalLevels + 1) { TEP.Game.startEndless(); }
-        else if (i === totalLevels + 2) { TEP.Game.startEndless(TEP.getDailySeed()); }
-        else { TEP.Game.startLevel(i); }
+        // The game launcher owns the transition. Do not hide the menu before
+        // the engine confirms that a playable state was created.
+        try {
+          if (i === totalLevels + 1) TEP.Game.startEndless();
+          else if (i === totalLevels + 2) TEP.Game.startEndless(TEP.getDailySeed());
+          else TEP.Game.startLevel(i);
+        } catch (error) {
+          console.error('[Time Echo] Level launch failed:', error);
+          showMenu();
+          showToast('Could not load this level. The menu has been restored.', '#ff7e7e');
+        }
       };
 
       grid.appendChild(btn);
