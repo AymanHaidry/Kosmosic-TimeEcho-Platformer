@@ -124,6 +124,9 @@ test('invalid seeds fall back to a deterministic uint32 seed', () => {
 test('campaign controls are reachable and pressure plates are part of their gates', () => {
   const TEP = loadLevels();
   for (const [index, level] of TEP.LEVELS.entries()) {
+    for (const sw of level.switches) {
+      assert.ok(level.doors.some(door => door.id === sw.id), `level ${index + 1} switch ${sw.id} must control a gate`);
+    }
     for (const door of level.doors) {
       const sw = level.switches.find(item => item.id === door.id);
       const plate = level.pressurePlates.find(item => item.id === door.id);
