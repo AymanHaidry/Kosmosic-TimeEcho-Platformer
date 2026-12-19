@@ -211,6 +211,7 @@ class EchoWisp {
     this.pulse = 0;
     this.glowRadius = 0;
     this.personality = opts.personality || 'jester';
+    this.perk = 'CORRUPTS ECHO RECORDINGS';
     // Jester has random moments of "taunting" — pausing near you
     this.tauntTimer = 0;
     this.aggro = false; // becomes aggressive at 60% health
@@ -288,6 +289,7 @@ class ChronoSentinel {
     this.soundTimer = 0;
     this.alertFlash = 0;    // flashes when seeing player
     this.name = opts.name || ['Sentinel-7', 'GUARDIAN', 'Mk.IV', 'OMEGA'][Math.floor(Math.random()*4)];
+    this.perk = 'REWINDS FROM ECHO HITS';
   }
   update(platforms, worldW, worldH, playerX, playerY) {
     this._t++;
@@ -381,6 +383,7 @@ class ParadoxBeast {
     this._t = 0;
     this.copyCount = 0;
     this.name = opts.name || ['MIRROR', 'PARADOX', 'THE ECHO'][Math.floor(Math.random()*3)];
+    this.perk = 'MIMICS YOUR LAST ECHO';
   }
   update(platforms, echoes, worldW, worldH) {
     this._t++;
@@ -466,6 +469,7 @@ class TemporalSlime {
     this.hitFlash = 0;
     this.jumpTimer  = 0;
     this.name = opts.name || 'SLIME';
+    this.perk = 'SPLITS WHEN STRUCK BY AN ECHO';
   }
   update(platforms, worldW, worldH) {
     this._t++;
@@ -543,6 +547,7 @@ class VoidShade {
     this.chargeSpeed = opts.chargeSpeed || 4.0;
     this.alpha   = 1;
     this.name    = 'SHADE';
+    this.perk    = 'STALKS WHILE CLOAKED';
   }
   update(platforms, worldW, worldH, playerX, playerY, isRecording) {
     this._t++;
