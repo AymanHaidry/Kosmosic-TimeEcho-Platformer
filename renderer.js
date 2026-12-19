@@ -455,167 +455,77 @@ TEP.Renderer = (() => {
 
   // ── Enemy drawings ────────────────────────────────────
   function drawEchoWisp(w, camX, camY) {
-    const sx = px(w.x - camX), sy = py(w.y - camY);
-    if (sx + w.w < -160 || sx > W + 160) return;
-
-    const pulse = w.pulse || 0.5;
-    const glowColor = w.corrupt ? '#ff44ff' : '#aa44ff';
-
-    // Ambient light emission
-    _drawEnemyGlow(sx, sy, w.w, w.h, glowColor, 0.7, pulse);
-
-    // Core orb
-    const cc = w.corrupt ? '#ff00ff' : '#cc44ff';
-    const lc = w.corrupt ? '#ffaaff' : '#ee99ff';
-    ctx.fillStyle = cc; ctx.fillRect(sx+4,sy+4,12,12);
-    ctx.fillStyle = lc; ctx.fillRect(sx+6,sy+6,8,8);
-    ctx.fillStyle = '#fff'; ctx.fillRect(sx+8,sy+8,4,4);
-
-    ctx.fillStyle = cc;
-    ctx.font = '6px "Press Start 2P",monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(w.name || 'WISP', sx + w.w/2, sy - 4);
-    ctx.textAlign = 'left';
-
-    const r = w.glowRadius;
-    for (let i = 0; i < 4; i++) {
-      const ang = Date.now()*0.002 + i*Math.PI/2;
-      ctx.fillStyle = lc;
-      ctx.fillRect(Math.floor(sx+w.w/2+Math.cos(ang)*r*0.6), Math.floor(sy+w.h/2+Math.sin(ang)*r*0.6), 3,3);
-    }
+    const x=w.x-camX,y=w.y-camY,p=w.pulse||.5, r=w.w*.55;
+    if(x+w.w<-100||x>W+100)return;
+    const col=w.corrupt?'#ff4ad8':'#a77bff';
+    const g=ctx.createRadialGradient(x+w.w/2,y+w.h/2,2,x+w.w/2,y+w.h/2,r*3);
+    g.addColorStop(0,col+'aa');g.addColorStop(1,'rgba(70,20,130,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x+w.w/2,y+w.h/2,r*3,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.shadowColor=col;ctx.shadowBlur=22;
+    const orb=ctx.createRadialGradient(x+5,y+4,1,x+w.w/2,y+w.h/2,r);
+    orb.addColorStop(0,'#fff');orb.addColorStop(.28,col);orb.addColorStop(1,'#33205d');
+    ctx.fillStyle=orb;ctx.beginPath();ctx.arc(x+w.w/2,y+w.h/2,r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+w.w/2,y+w.h/2,3+Math.sin(Date.now()*.006)*.8,0,Math.PI*2);ctx.fill();
+    ctx.restore();
   }
 
   function drawChronoSentinel(s, camX, camY) {
-    const sx = px(s.x - camX), sy = py(s.y - camY);
-    if (sx + s.w < -160 || sx > W + 160) return;
-
-    const alpha = s.rewindFlash > 0 ? 0.5 + Math.sin(s.rewindFlash*0.35)*0.5 : 1;
-    const pulse = (Math.sin(Date.now() * 0.003) + 1) * 0.5;
-
-    // Amber/orange light emission — sentinel radiates warmth
-    const glowColor = s.enraged ? '#ff4400' : '#ff8833';
-    _drawEnemyGlow(sx, sy, s.w, s.h, glowColor, s.enraged ? 0.85 : 0.55, pulse);
-
-    ctx.globalAlpha = alpha;
-    const bodyC = s.enraged ? '#ff4400' : '#e87820';
-    const armC  = s.enraged ? '#dd2200' : '#cc5500';
-
-    ctx.fillStyle = bodyC;
-    ctx.fillRect(sx+4, sy+s.h-14, 8, 14);
-    ctx.fillRect(sx+s.w-12, sy+s.h-14, 8, 14);
-    ctx.fillStyle = armC; ctx.fillRect(sx+2,sy+18,s.w-4,s.h-32);
-    ctx.fillStyle = bodyC; ctx.fillRect(sx+4,sy+20,s.w-8,s.h-36);
-    ctx.fillStyle = armC;
-    ctx.fillRect(sx-4,sy+20,8,16); ctx.fillRect(sx+s.w-4,sy+20,8,16);
-    ctx.fillStyle = armC; ctx.fillRect(sx+4,sy+2,s.w-8,18);
-    const vx = s.dir > 0 ? sx+s.w-14 : sx+4;
-    ctx.fillStyle = s.enraged ? '#ffff00' : '#ff4400';
-    ctx.fillRect(vx, sy+7, 8, 5);
-
-    if (s.rewindFlash > 0) {
-      ctx.fillStyle = 'rgba(255,180,80,0.45)';
-      ctx.fillRect(sx,sy,s.w,s.h);
-    }
-    if (s.alertFlash > 0) {
-      ctx.fillStyle = 'rgba(255,60,0,0.3)';
-      ctx.fillRect(sx-4,sy-4,s.w+8,s.h+8);
-    }
-    ctx.fillStyle = '#ff8833'; ctx.font='5px "Press Start 2P",monospace'; ctx.textAlign='center';
-    ctx.fillText(s.name||'SENTINEL', sx+s.w/2, sy-3); ctx.textAlign='left';
-    ctx.globalAlpha = 1;
+    const x=s.x-camX,y=s.y-camY,p=(Math.sin(Date.now()*.003)+1)*.5;
+    if(x+s.w<-100||x>W+100)return;
+    const col=s.enraged?'#ff542f':'#e7a34d';
+    ctx.save();ctx.globalAlpha=s.rewindFlash>0?.68:1;ctx.shadowColor=col;ctx.shadowBlur=18;
+    ctx.fillStyle='#1c2634';ctx.beginPath();ctx.roundRect(x+3,y+3,s.w-6,s.h-2,8);ctx.fill();
+    const metal=ctx.createLinearGradient(x,y,x+s.w,y+s.h);
+    metal.addColorStop(0,'#fff0c2');metal.addColorStop(.22,col);metal.addColorStop(.7,'#70442d');metal.addColorStop(1,'#1a2534');
+    ctx.fillStyle=metal;ctx.beginPath();ctx.roundRect(x+6,y+8,s.w-12,s.h-14,7);ctx.fill();
+    ctx.fillStyle='#111b28';ctx.beginPath();ctx.roundRect(x+5,y+18,s.w-10,10,4);ctx.fill();
+    ctx.fillStyle=s.enraged?'#ffef9a':'#7ef1ff';ctx.shadowBlur=12;
+    ctx.beginPath();ctx.ellipse(x+s.w/2,y+23,8,3,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.65)';ctx.fillRect(x+10,y+10,Math.max(2,s.w-20),2);
+    ctx.restore();
   }
 
   function drawParadoxBeast(b, camX, camY) {
-    const sx = px(b.x - camX), sy = py(b.y - camY);
-    if (sx + b.w < -160 || sx > W + 160) return;
-
-    const roar = b.roarTimer > 0;
-    const pulse = (Math.sin(Date.now()*0.005)+1)*0.5;
-
-    // Deep purple/violet light emission
-    _drawEnemyGlow(sx, sy, b.w, b.h, '#cc00ff', roar ? 1.0 : 0.7, pulse);
-
-    ctx.fillStyle = '#8800cc'; ctx.fillRect(sx+2,sy+14,b.w-4,b.h-14);
-    ctx.fillStyle = '#aa22ee'; ctx.fillRect(sx+4,sy+16,b.w-8,b.h-18);
-    ctx.fillStyle = '#6600aa'; ctx.fillRect(sx+6,sy,b.w-12,16);
-    ctx.fillStyle = '#ff44ff';
-    ctx.fillRect(sx+6,sy-8,4,10); ctx.fillRect(sx+b.w-10,sy-8,4,10);
-    ctx.fillStyle = roar ? '#ffffff' : '#ff0066';
-    ctx.fillRect(sx+8,sy+4,6,6); ctx.fillRect(sx+b.w-14,sy+4,6,6);
-    ctx.fillStyle = '#cc44ff';
-    ctx.fillRect(sx-6,sy+20,10,8); ctx.fillRect(sx+b.w-4,sy+20,10,8);
-
-    if (b.shakePulse > 0) {
-      const off = Math.floor(Math.sin(b.shakePulse)*3);
-      ctx.fillStyle='rgba(200,0,255,0.3)';
-      ctx.fillRect(sx+off,sy,b.w,b.h);
-    }
-    if (roar) {
-      ctx.fillStyle='#ff00ff'; ctx.font='bold 9px monospace';
-      ctx.fillText('COPY!', sx+b.w/2-14, sy-14);
-    }
-    ctx.fillStyle='#cc44ff'; ctx.font='5px "Press Start 2P",monospace'; ctx.textAlign='center';
-    ctx.fillText(b.name||'PARADOX', sx+b.w/2, sy-4); ctx.textAlign='left';
-
-    if (b.antiEcho && !b.antiEcho.actor.dead) {
-      drawActorTrail(b.antiEcho.actor, camX, camY, '#ff3333');
-      drawEchonaut(px(b.antiEcho.actor.x-camX), py(b.antiEcho.actor.y-camY), '#ff2244', b.antiEcho.actor.facingRight, 0, 0.85);
-    }
+    const x=b.x-camX,y=b.y-camY,p=(Math.sin(Date.now()*.004)+1)*.5;
+    if(x+b.w<-120||x>W+120)return;
+    ctx.save();ctx.shadowColor='#d14bff';ctx.shadowBlur=28;
+    const body=ctx.createRadialGradient(x+b.w*.35,y+b.h*.2,2,x+b.w/2,y+b.h/2,b.w);
+    body.addColorStop(0,'#f2a8ff');body.addColorStop(.3,'#a33de0');body.addColorStop(1,'#25103e');
+    ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(x+b.w/2,y+b.h/2,b.w*.53,b.h*.48,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d66aff';ctx.beginPath();ctx.moveTo(x+8,y+13);ctx.lineTo(x+3,y-5);ctx.quadraticCurveTo(x+17,y+2,x+18,y+13);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x+b.w-8,y+13);ctx.lineTo(x+b.w-3,y-5);ctx.quadraticCurveTo(x+b.w-17,y+2,x+b.w-18,y+13);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(x+b.w*.36,y+b.h*.42,4,5,0,0,Math.PI*2);ctx.ellipse(x+b.w*.66,y+b.h*.42,4,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#280b38';ctx.beginPath();ctx.arc(x+b.w*.36,y+b.h*.42,2,0,Math.PI*2);ctx.arc(x+b.w*.66,y+b.h*.42,2,0,Math.PI*2);ctx.fill();
+    if(b.roarTimer>0){ctx.strokeStyle='#f8a4ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+b.w/2,y+b.h/2,b.w*.8,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();
+    if(b.antiEcho&&!b.antiEcho.actor.dead){drawActorTrail(b.antiEcho.actor,camX,camY,'#ff6688');drawEchonaut(px(b.antiEcho.actor.x-camX),py(b.antiEcho.actor.y-camY),'#ff6688',b.antiEcho.actor.facingRight,0,.8);}
   }
 
   function drawTemporalSlime(s, camX, camY) {
-    const sx=px(s.x-camX), sy=py(s.y-camY);
-    if(sx+s.w<-160||sx>W+160) return;
-
-    const sz=s.size||1;
-    const w2=Math.floor(s.w*sz), h2=Math.floor(s.h*sz);
-    const pulse = (Math.sin(Date.now()*0.004)+1)*0.5;
-
-    // Acid green light emission
-    _drawEnemyGlow(sx, sy, w2, h2, '#44ff22', 0.5 * sz, pulse);
-
-    const col=s.hitFlash>0?'#ffffff':'#44dd22';
-    ctx.fillStyle=col; ctx.fillRect(sx,sy,w2,h2);
-    ctx.fillStyle='#88ff44'; ctx.fillRect(sx+2,sy+2,w2-4,h2/2);
-    ctx.fillStyle='#000'; ctx.fillRect(sx+3,sy+3,3,3); ctx.fillRect(sx+w2-6,sy+3,3,3);
-    ctx.fillStyle='#fff'; ctx.fillRect(sx+4,sy+4,1,1); ctx.fillRect(sx+w2-5,sy+4,1,1);
-    ctx.fillStyle='#22bb00'; ctx.font='6px "Press Start 2P",monospace'; ctx.textAlign='center';
-    ctx.fillText('SLIME',sx+w2/2,sy-3); ctx.textAlign='left';
-
-    for(const sp of s.splits) drawTemporalSlime(sp,camX,camY);
+    const x=s.x-camX,y=s.y-camY,scale=s.size||1,w=s.w*scale,h=s.h*scale;
+    if(x+w<-100||x>W+100)return;
+    const pulse=(Math.sin(Date.now()*.005)+1)*.5;
+    ctx.save();ctx.shadowColor='#7cff55';ctx.shadowBlur=18;
+    const g=ctx.createRadialGradient(x+w*.35,y+h*.2,2,x+w/2,y+h/2,w);
+    g.addColorStop(0,'#e1ff9a');g.addColorStop(.45,s.hitFlash>0?'#fff':'#78e65b');g.addColorStop(1,'#226a46');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w*.55,h*.5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#142a24';ctx.beginPath();ctx.arc(x+w*.34,y+h*.42,2.2,0,Math.PI*2);ctx.arc(x+w*.66,y+h*.42,2.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.ellipse(x+w*.3,y+h*.2,4,2,-.4,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    for(const child of (s.splits||[]))drawTemporalSlime(child,camX,camY);
   }
 
   function drawVoidShade(s, camX, camY) {
-    const sx=px(s.x-camX), sy=py(s.y-camY);
-    if(sx+s.w<-160||sx>W+160) return;
-
-    const pulse = (Math.sin(Date.now()*0.004)+1)*0.5;
-    const visAlpha = s.alpha || 1;
-
-    // Dark violet light — dim when invisible, brighter when charging
-    const glowIntensity = s.charging ? 0.65 : (0.3 * visAlpha);
-    _drawEnemyGlow(sx, sy, s.w, s.h, '#6600cc', glowIntensity, pulse);
-
-    ctx.globalAlpha = visAlpha;
-    ctx.fillStyle='#1a0040'; ctx.fillRect(sx,sy,s.w,s.h);
-    ctx.fillStyle='#440088'; ctx.fillRect(sx+2,sy+2,s.w-4,s.h-4);
-
-    if(visAlpha > 0.3){
-      ctx.fillStyle='rgba(180,0,255,0.8)';
-      ctx.fillRect(sx+5,sy+12,6,5); ctx.fillRect(sx+s.w-11,sy+12,6,5);
-    }
-    if(s.charging){
-      ctx.fillStyle='rgba(180,0,255,0.35)';
-      ctx.fillRect(sx-4,sy-4,s.w+8,s.h+8);
-    }
-    ctx.globalAlpha=1;
-
-    if(visAlpha > 0.5){
-      ctx.globalAlpha=visAlpha*0.7;
-      ctx.fillStyle='#aa44ff'; ctx.font='5px "Press Start 2P",monospace'; ctx.textAlign='center';
-      ctx.fillText('SHADE',sx+s.w/2,sy-3); ctx.textAlign='left';
-      ctx.globalAlpha=1;
-    }
+    const x=s.x-camX,y=s.y-camY,a=s.alpha||1;
+    if(x+s.w<-100||x>W+100)return;
+    ctx.save();ctx.globalAlpha=a;ctx.shadowColor='#9b6bff';ctx.shadowBlur=s.charging?30:14;
+    const g=ctx.createRadialGradient(x+s.w/2,y+s.h*.35,1,x+s.w/2,y+s.h/2,s.w);
+    g.addColorStop(0,'#a77cff');g.addColorStop(.35,'#4c287c');g.addColorStop(1,'rgba(8,5,25,.15)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x+s.w/2,y+s.h/2,s.w*.52,s.h*.55,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#e6d7ff';ctx.shadowBlur=8;
+    ctx.beginPath();ctx.ellipse(x+s.w*.36,y+s.h*.4,3,2,0,0,Math.PI*2);ctx.ellipse(x+s.w*.65,y+s.h*.4,3,2,0,0,Math.PI*2);ctx.fill();
+    if(s.charging){ctx.strokeStyle='rgba(190,150,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+s.w/2,y+s.h/2,s.w*.9,0,Math.PI*2);ctx.stroke();}
+    ctx.restore();
   }
 
   // ── Collectibles ──────────────────────────────────────
