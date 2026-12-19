@@ -75,33 +75,118 @@ TEP.Renderer = (() => {
   // ── Platform ──────────────────────────────────────────
   function drawPlatform(p, camX, camY, theme) {
     if (p.crumbled) return;
-    const x=p.x-camX, y=p.y-camY, w=p.w, h=p.h;
-    if(x+w<-20||x>W+20||y+h<-30||y>H+30) return;
-    const top=p.icy?'#b9efff':(p.crumbleTimer>0?'#d77a39':(theme.platformTop||'#8e9eae'));
-    const side=p.icy?'#4b9dbb':(theme.platformSide||'#26384c');
+    const x = Math.round(p.x - camX), y = Math.round(p.y - camY), w = Math.round(p.w), h = Math.round(p.h);
+    if (x + w < -24 || x > W + 24 || y + h < -32 || y > H + 32 || w < 4 || h < 2) return;
+
+    // Hand-built, tile-like platform art: a carved slab with a readable top,
+    // broken stone/metal face, and biome-coloured inlays. Gameplay geometry is untouched.
+    const baseTop = p.icy ? '#c9f4ff' : (p.crumbleTimer > 0 ? '#d18a55' : (theme.platformTop || '#8e9eae'));
+    const baseSide = p.icy ? '#548fa8' : (theme.platformSide || '#26384c');
+    const light = theme.platformLight || '#c49a20';
+    const hash = (n) => {
+      let v = (Math.imul((n | 0) ^ 0x45d9f3b, 0x45d9f3b) ^ 0x27d4eb2d) >>> 0;
+      v = Math.imul(v ^ (v >>> 16), 0x45d9f3b) >>> 0;
+      return (v ^ (v >>> 16)) >>> 0;
+    };
+    const palette = (hex, amount) => {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.max(0, Math.min(255, (n >> 16) + amount));
+      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+      const b = Math.max(0, Math.min(255, (n & 255) + amount));
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    };
+    const seed = hash(Math.floor(p.x * 3) ^ Math.floor(p.y * 7) ^ Math.floor(w));
+    const topH = Math.max(3, Math.min(6, Math.round(h * .22)));
+    const faceY = y + topH;
+    const faceH = Math.max(1, h + 7 - topH);
+
     ctx.save();
-    ctx.shadowColor=p.icy?'rgba(95,220,255,.35)':'rgba(0,0,0,.42)';
-    ctx.shadowBlur=14; ctx.shadowOffsetY=7;
-    const body=ctx.createLinearGradient(0,y,0,y+h+12);
-    body.addColorStop(0,top); body.addColorStop(.22,top); body.addColorStop(1,side);
-    ctx.fillStyle=body; ctx.beginPath(); ctx.roundRect(x,y,w,h+9,5); ctx.fill();
-    ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
-    const highlight=ctx.createLinearGradient(x,y,x,y+h);
-    highlight.addColorStop(0,'rgba(255,255,255,.52)');
-    highlight.addColorStop(.3,'rgba(255,255,255,.10)');
-    highlight.addColorStop(1,'rgba(0,0,0,.18)');
-    ctx.fillStyle=highlight; ctx.beginPath(); ctx.roundRect(x+1,y+1,w-2,h-1,4); ctx.fill();
-    ctx.fillStyle=p.icy?'rgba(235,255,255,.72)':'rgba(255,255,255,.28)';
-    ctx.fillRect(x+7,y+2,Math.max(0,w-14),1.5);
-    if(p.moving){
-      ctx.strokeStyle='rgba(140,225,255,.7)';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.roundRect(x+2,y+2,w-4,h+4,4);ctx.stroke();
+    ctx.imageSmoothingEnabled = false;
+
+    // Main underside: deliberately angular, like a carved floating monolith.
+    ctx.fillStyle = baseSide;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, faceY);
+    ctx.lineTo(x + w - 2, faceY);
+    ctx.lineTo(x + w - 1, y + h + 4);
+    ctx.lineTo(x + w - 7, y + h + 8);
+    ctx.lineTo(x + 5, y + h + 8);
+    ctx.lineTo(x + 1, y + h + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Faceted light on the front face; no glossy rounded-card gradient.
+    ctx.fillStyle = palette(baseSide, 13);
+    ctx.fillRect(x + 3, faceY + 1, Math.max(0, w - 6), 2);
+    ctx.fillStyle = palette(baseSide, -13);
+    ctx.fillRect(x + 4, y + h + 5, Math.max(0, w - 9), 2);
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.fillRect(x + 2, faceY + 4, Math.max(0, w - 4), Math.max(0, faceH - 5));
+
+    // Top plane: crisp layered strata and a thin lit rim.
+    ctx.fillStyle = palette(baseTop, -22);
+    ctx.fillRect(x, y + 2, w, topH + 2);
+    ctx.fillStyle = baseTop;
+    ctx.fillRect(x + 1, y + 1, Math.max(0, w - 2), topH);
+    ctx.fillStyle = palette(baseTop, 24);
+    ctx.fillRect(x + 2, y + 1, Math.max(0, w - 4), 1);
+    ctx.fillStyle = light;
+    ctx.globalAlpha = .42;
+    ctx.fillRect(x + 5, y + 2, Math.max(0, Math.min(w - 12, 22 + (seed % 19))), 1);
+    ctx.globalAlpha = 1;
+
+    // Chipped corners give each slab a crafted silhouette without changing its hitbox.
+    ctx.fillStyle = palette(baseTop, -30);
+    if ((seed & 1) === 0) ctx.fillRect(x + 1, y + 1, 2, 2);
+    if ((seed & 4) !== 0 && w > 34) ctx.fillRect(x + w - 4, y + 2, 3, 1);
+
+    // Individual stone/metal plates across the face, with restrained material marks.
+    const segment = Math.max(18, Math.min(42, Math.floor(w / 4)));
+    for (let sx = x + segment; sx < x + w - 5; sx += segment) {
+      const notch = hash(sx ^ seed) % 4;
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      ctx.fillRect(sx, faceY + 3, 1, Math.max(2, faceH - 5));
+      ctx.fillStyle = palette(baseSide, 17 + notch * 3);
+      ctx.fillRect(sx + 2, faceY + 4 + notch % 2, 2, 1);
     }
-    if(p.crumbleTimer>0){
-      ctx.strokeStyle='rgba(255,225,180,.8)';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.moveTo(x+w*.32,y+2);ctx.lineTo(x+w*.42,y+h-1);ctx.lineTo(x+w*.56,y+4);ctx.stroke();
+    for (let i = 0; i < Math.min(5, Math.floor(w / 16)); i++) {
+      const dx = x + 6 + (hash(seed + i * 31) % Math.max(1, w - 12));
+      const dy = faceY + 4 + (hash(seed + i * 73) % Math.max(1, Math.floor(faceH - 5)));
+      ctx.fillStyle = 'rgba(255,255,255,.16)';
+      ctx.fillRect(dx, dy, 2, 1);
     }
-    if(p.oneWay){ctx.fillStyle='rgba(160,255,255,.65)';ctx.fillRect(x+4,y+1,w-8,2);}
+
+    // Fine cracks / inlaid seams: fixed per platform, never flicker between frames.
+    if (w > 30 && (seed % 3 === 0 || p.crumbleTimer > 0)) {
+      const cx = x + 8 + (seed % Math.max(1, w - 16));
+      ctx.strokeStyle = p.crumbleTimer > 0 ? '#ffe0a6' : 'rgba(12,15,25,.52)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, y + 2);
+      ctx.lineTo(cx - 2, y + 4);
+      ctx.lineTo(cx + 1, y + 6);
+      ctx.stroke();
+    }
+
+    // Moving slabs get a pair of mechanical underlights; one-way slabs get a clear rim.
+    if (p.moving) {
+      ctx.fillStyle = 'rgba(105,225,255,.75)';
+      ctx.fillRect(x + 5, y + h + 7, Math.max(4, w - 10), 1);
+      ctx.fillStyle = 'rgba(105,225,255,.22)';
+      ctx.fillRect(x + 8, y + h + 8, Math.max(0, w - 16), 2);
+    }
+    if (p.oneWay) {
+      ctx.fillStyle = 'rgba(225,255,255,.9)';
+      ctx.fillRect(x + 3, y, Math.max(0, w - 6), 1);
+      ctx.fillStyle = 'rgba(80,220,255,.48)';
+      ctx.fillRect(x + 5, y + 1, Math.max(0, w - 10), 1);
+    }
+    if (p.icy) {
+      ctx.fillStyle = 'rgba(245,255,255,.8)';
+      ctx.fillRect(x + 4, y + 2, Math.max(0, w - 8), 1);
+      ctx.fillStyle = 'rgba(105,225,255,.4)';
+      ctx.fillRect(x + 9, faceY + 3, Math.max(0, w - 18), 1);
+    }
     ctx.restore();
   }
 
