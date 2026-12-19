@@ -548,8 +548,8 @@ class VoidShade {
     this._t++;
     this.visible = isRecording;  // visible ONLY when player records
     this.alpha = this.visible
-      ? Math.min(1, this.alpha + 0.08)
-      : Math.max(0.08, this.alpha - 0.04);
+      ? Math.min(1, this.alpha + 0.12)
+      : Math.max(this.charging ? 0.42 : 0.24, this.alpha - 0.035);
 
     const dx = playerX - this.x;
     const dy = playerY - this.y;
